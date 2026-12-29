@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OnlyClauds</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>C</text></svg>">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar (desktop) -->
+    <aside class="sidebar">
+      <div class="logo">Only<span>Clauds</span></div>
+      <nav>
+        <a href="#" class="active">Home</a>
+        <a href="#">Posts</a>
+        <a href="#">Photos</a>
+        <a href="#">About</a>
+      </nav>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main">
+      <!-- Profile header -->
+      <header class="profile">
+        <div class="cover"></div>
+        <div class="profile-info">
+          <div class="avatar">C</div>
+          <div class="details">
+            <h1>Claudiu <span class="verified">✓</span></h1>
+            <p class="handle">@onlyclauds</p>
+            <p class="bio">Daily crap, infrared photos, car stuff, and whatever else is going on. No subscription required (yet).</p>
+            <div class="stats">
+              <span><strong>12</strong> posts</span>
+              <span><strong>∞</strong> likes</span>
+              <span><strong>0</strong> paid subscribers</span>
+            </div>
+            <button class="subscribe">Subscribe for free*</button>
+            <p class="disclaimer">*it's actually free. the joke was funny though.</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active">Posts</button>
+        <button class="tab">Photos</button>
+        <button class="tab">Videos</button>
+      </div>
+
+      <!-- Feed -->
+      <section class="feed">
+
+        <!-- Example post 1 -->
+        <article class="post">
+          <div class="post-header">
+            <div class="avatar small">C</div>
+            <div>
+              <strong>Claudiu</strong> <span class="verified">✓</span>
+              <span class="time">2 hours ago</span>
+            </div>
+          </div>
+          <p class="caption">Infrared shot from last night. Everything looks better in heat vision, including this parking lot.</p>
+          <div class="image-placeholder">
+            <span>Add your photo here<br><small>images/post1.jpg</small></span>
+          </div>
+          <div class="actions">
+            <button>❤️ 24</button>
+            <button>💬 3</button>
+            <button>🔗</button>
+          </div>
+        </article>
+
+        <!-- Example post 2 -->
+        <article class="post">
+          <div class="post-header">
+            <div class="avatar small">C</div>
+            <div>
+              <strong>Claudiu</strong> <span class="verified">✓</span>
+              <span class="time">Yesterday</span>
+            </div>
+          </div>
+          <p class="caption">Car stuff. Finally cleaned the wheels. Peak content.</p>
+          <div class="image-placeholder">
+            <span>Add your photo here<br><small>images/post2.jpg</small></span>
+          </div>
+          <div class="actions">
+            <button>❤️ 41</button>
+            <button>💬 7</button>
+            <button>🔗</button>
+          </div>
+        </article>
+
+        <!-- Example post 3 (locked style) -->
+        <article class="post locked">
+          <div class="post-header">
+            <div class="avatar small">C</div>
+            <div>
+              <strong>Claudiu</strong> <span class="verified">✓</span>
+              <span class="time">3 days ago</span>
+            </div>
+          </div>
+          <p class="caption">Exclusive behind-the-scenes of me making coffee. Subscribe to unlock.</p>
+          <div class="image-placeholder locked-placeholder">
+            <span>🔒 Locked<br><small>Subscribe to see this extremely exclusive coffee</small></span>
+          </div>
+          <div class="actions">
+            <button>❤️ 8</button>
+            <button>💬 1</button>
+          </div>
+        </article>
+
+        <!-- Example post 4 -->
+        <article class="post">
+          <div class="post-header">
+            <div class="avatar small">C</div>
+            <div>
+              <strong>Claudiu</strong> <span class="verified">✓</span>
+              <span class="time">5 days ago</span>
+            </div>
+          </div>
+          <p class="caption">Just a normal photo of a normal day. The algorithm demanded it.</p>
+          <div class="image-placeholder">
+            <span>Add your photo here<br><small>images/post4.jpg</small></span>
+          </div>
+          <div class="actions">
+            <button>❤️ 19</button>
+            <button>💬 2</button>
+            <button>🔗</button>
+          </div>
+        </article>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Simple tab switching (visual only for now)
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+      });
+    });
+
+    // Subscribe button joke
+    document.querySelector('.subscribe').addEventListener('click', () => {
+      alert("You're already subscribed.\nIt's free. Welcome to OnlyClauds.");
+    });
+  </script>
+</body>
+</html>
