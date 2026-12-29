@@ -212,15 +212,17 @@
       photosSection.appendChild(img);
     });
 
-    // Lightbox with keyboard navigation
+    // Lightbox
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightbox-img');
     let currentIndex = 0;
-    let allowNavigation = false;
 
-    function openLightbox(index, fromPhotos = false) {
+    function isPhotosTabActive() {
+      return !document.getElementById('photos').classList.contains('hidden');
+    }
+
+    function openLightbox(index) {
       currentIndex = index;
-      allowNavigation = fromPhotos;
       const img = allImages[currentIndex];
       lightboxImg.src = img.src;
       lightboxImg.alt = img.alt || '';
@@ -229,35 +231,34 @@
 
     function closeLightbox() {
       lightbox.classList.remove('active');
-      allowNavigation = false;
     }
 
     function showNext() {
-      if (!allowNavigation) return;
+      if (!isPhotosTabActive()) return;
       currentIndex = (currentIndex + 1) % allImages.length;
-      openLightbox(currentIndex, true);
+      openLightbox(currentIndex);
     }
 
     function showPrev() {
-      if (!allowNavigation) return;
+      if (!isPhotosTabActive()) return;
       currentIndex = (currentIndex - 1 + allImages.length) % allImages.length;
-      openLightbox(currentIndex, true);
+      openLightbox(currentIndex);
     }
 
-    // Click handlers for feed images (no arrow navigation)
+    // Click handlers for feed images
     document.querySelectorAll('#posts img').forEach((img, index) => {
-      img.addEventListener('click', () => openLightbox(index, false));
+      img.addEventListener('click', () => openLightbox(index));
     });
 
-    // Click handlers for photos grid (arrow navigation enabled)
+    // Click handlers for photos grid
     document.querySelectorAll('#photos img').forEach(img => {
-      img.addEventListener('click', () => openLightbox(parseInt(img.dataset.index), true));
+      img.addEventListener('click', () => openLightbox(parseInt(img.dataset.index)));
     });
 
     lightbox.addEventListener('click', closeLightbox);
     document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
 
-    // Keyboard: ESC closes, Left/Right navigate only from Photos tab
+    // Keyboard
     document.addEventListener('keydown', (e) => {
       if (!lightbox.classList.contains('active')) return;
 
