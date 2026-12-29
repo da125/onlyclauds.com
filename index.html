@@ -17,6 +17,7 @@
       width: 100%;
       border-radius: 8px;
       display: block;
+      cursor: pointer;
     }
     .hidden { display: none; }
     .about {
@@ -29,6 +30,44 @@
     .about p {
       margin-bottom: 12px;
       color: #333;
+    }
+    /* Consistent photo size in feed */
+    .post img {
+      width: 100%;
+      max-height: 520px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+    .lightbox.active {
+      display: flex;
+    }
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 92vh;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      color: #fff;
+      font-size: 36px;
+      cursor: pointer;
+      line-height: 1;
     }
   </style>
 </head>
@@ -150,6 +189,12 @@
     </main>
   </div>
 
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <span class="lightbox-close">&times;</span>
+    <img id="lightbox-img" src="" alt="">
+  </div>
+
   <script>
     // Build photos grid from all images in posts
     const photosSection = document.getElementById('photos');
@@ -157,6 +202,27 @@
       const clone = img.cloneNode();
       photosSection.appendChild(clone);
     });
+
+    // Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+
+    function openLightbox(src, alt) {
+      lightboxImg.src = src;
+      lightboxImg.alt = alt || '';
+      lightbox.classList.add('active');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('active');
+    }
+
+    document.querySelectorAll('#posts img, #photos img').forEach(img => {
+      img.addEventListener('click', () => openLightbox(img.src, img.alt));
+    });
+
+    lightbox.addEventListener('click', closeLightbox);
+    document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
 
     // Sidebar navigation
     document.querySelectorAll('.nav-link').forEach(link => {
