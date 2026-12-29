@@ -196,13 +196,20 @@
   </div>
 
   <script>
-    // Build photos grid from all images in posts
-    const photosSection = document.getElementById('photos');
+    // Collect all unique images
     const allImages = [];
     document.querySelectorAll('#posts img').forEach(img => {
-      const clone = img.cloneNode();
-      photosSection.appendChild(clone);
       allImages.push({ src: img.src, alt: img.alt });
+    });
+
+    // Build photos grid
+    const photosSection = document.getElementById('photos');
+    allImages.forEach((imgData, index) => {
+      const img = document.createElement('img');
+      img.src = imgData.src;
+      img.alt = imgData.alt;
+      img.dataset.index = index;
+      photosSection.appendChild(img);
     });
 
     // Lightbox with keyboard navigation
@@ -232,12 +239,14 @@
       openLightbox(currentIndex);
     }
 
-    // Click on feed or photos grid
+    // Click handlers for feed images
     document.querySelectorAll('#posts img').forEach((img, index) => {
       img.addEventListener('click', () => openLightbox(index));
     });
-    document.querySelectorAll('#photos img').forEach((img, index) => {
-      img.addEventListener('click', () => openLightbox(index));
+
+    // Click handlers for photos grid
+    document.querySelectorAll('#photos img').forEach(img => {
+      img.addEventListener('click', () => openLightbox(parseInt(img.dataset.index)));
     });
 
     lightbox.addEventListener('click', closeLightbox);
@@ -250,8 +259,10 @@
       if (e.key === 'Escape') {
         closeLightbox();
       } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
         showNext();
       } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
         showPrev();
       }
     });
