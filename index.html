@@ -216,9 +216,11 @@
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightbox-img');
     let currentIndex = 0;
+    let allowNavigation = false;
 
-    function openLightbox(index) {
+    function openLightbox(index, fromPhotos = false) {
       currentIndex = index;
+      allowNavigation = fromPhotos;
       const img = allImages[currentIndex];
       lightboxImg.src = img.src;
       lightboxImg.alt = img.alt || '';
@@ -227,32 +229,35 @@
 
     function closeLightbox() {
       lightbox.classList.remove('active');
+      allowNavigation = false;
     }
 
     function showNext() {
+      if (!allowNavigation) return;
       currentIndex = (currentIndex + 1) % allImages.length;
-      openLightbox(currentIndex);
+      openLightbox(currentIndex, true);
     }
 
     function showPrev() {
+      if (!allowNavigation) return;
       currentIndex = (currentIndex - 1 + allImages.length) % allImages.length;
-      openLightbox(currentIndex);
+      openLightbox(currentIndex, true);
     }
 
-    // Click handlers for feed images
+    // Click handlers for feed images (no arrow navigation)
     document.querySelectorAll('#posts img').forEach((img, index) => {
-      img.addEventListener('click', () => openLightbox(index));
+      img.addEventListener('click', () => openLightbox(index, false));
     });
 
-    // Click handlers for photos grid
+    // Click handlers for photos grid (arrow navigation enabled)
     document.querySelectorAll('#photos img').forEach(img => {
-      img.addEventListener('click', () => openLightbox(parseInt(img.dataset.index)));
+      img.addEventListener('click', () => openLightbox(parseInt(img.dataset.index), true));
     });
 
     lightbox.addEventListener('click', closeLightbox);
     document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
 
-    // Keyboard: ESC closes, Left/Right navigate
+    // Keyboard: ESC closes, Left/Right navigate only from Photos tab
     document.addEventListener('keydown', (e) => {
       if (!lightbox.classList.contains('active')) return;
 
