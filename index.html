@@ -115,7 +115,7 @@
               <div class="avatar small">C</div>
               <div>
                 <strong>Claudiu</strong> <span class="verified">✓</span>
-                <span class="time">2 hours ago</span>
+                <span class="time" data-date="2026-12-29T19:00:00"></span>
               </div>
             </div>
             <p class="caption">Strolling through the animals.</p>
@@ -131,7 +131,7 @@
               <div class="avatar small">C</div>
               <div>
                 <strong>Claudiu</strong> <span class="verified">✓</span>
-                <span class="time">Yesterday</span>
+                <span class="time" data-date="2026-12-28T19:00:00"></span>
               </div>
             </div>
             <p class="caption">Out and about on the IOM❤️ </p>
@@ -147,7 +147,7 @@
               <div class="avatar small">C</div>
               <div>
                 <strong>Claudiu</strong> <span class="verified">✓</span>
-                <span class="time">3 days ago</span>
+                <span class="time" data-date="2026-12-27T19:00:00"></span>
               </div>
             </div>
             <p class="caption">Playing James Bond.</p>
@@ -163,7 +163,7 @@
               <div class="avatar small">C</div>
               <div>
                 <strong>Claudiu</strong> <span class="verified">✓</span>
-                <span class="time">5 days ago</span>
+                <span class="time" data-date="2026-12-24T19:00:00"></span>
               </div>
             </div>
             <p class="caption">Oh so lonely...</p>
@@ -194,6 +194,27 @@
     <span class="lightbox-close">&times;</span>
     <img id="lightbox-img" src="" alt="">
   </div>
+
+  function timeAgo(dateStr) {
+    const now = new Date();
+    const then = new Date(dateStr);
+    const seconds = Math.floor((now - then) / 1000);
+
+    if (seconds < 60) return 'just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago');
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
+    const days = Math.floor(hours / 24);
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return days + ' days ago';
+    return then.toLocaleDateString();
+  }
+
+  document.querySelectorAll('.time').forEach(el => {
+    const date = el.dataset.date;
+    if (date) el.textContent = timeAgo(date);
+  });
 
   <script>
     // Collect all unique images
