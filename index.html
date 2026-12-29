@@ -224,6 +224,13 @@
     lightbox.addEventListener('click', closeLightbox);
     document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
 
+    // ESC to close lightbox
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && lightbox.classList.contains('active')) {
+        closeLightbox();
+      }
+    });
+
     // Sidebar navigation
     document.querySelectorAll('.nav-link').forEach(link => {
       link.addEventListener('click', (e) => {
