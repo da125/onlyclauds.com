@@ -83,8 +83,7 @@
             <img src="images/post1.jpg" alt="Strolling" style="width:100%; border-radius:8px; margin-bottom:12px;">
             <div class="actions">
               <button>❤️ 24</button>
-              <button>💬 3</button>
-              <button>🔗</button>
+              <button class="share">🔗</button>
             </div>
           </article>
 
@@ -100,8 +99,7 @@
             <img src="images/post2.jpg" alt="Out and about on the IOM" style="width:100%; border-radius:8px; margin-bottom:12px;">
             <div class="actions">
               <button>❤️ 41</button>
-              <button>💬 7</button>
-              <button>🔗</button>
+              <button class="share">🔗</button>
             </div>
           </article>
 
@@ -117,8 +115,7 @@
             <img src="images/post3.jpg" alt="Playing James Bond" style="width:100%; border-radius:8px; margin-bottom:12px;">
             <div class="actions">
               <button>❤️ 8</button>
-              <button>💬 1</button>
-              <button>🔗</button>
+              <button class="share">🔗</button>
             </div>
           </article>
 
@@ -134,8 +131,7 @@
             <img src="images/post4.jpg" alt="Oh so lonely" style="width:100%; border-radius:8px; margin-bottom:12px;">
             <div class="actions">
               <button>❤️ 19</button>
-              <button>💬 2</button>
-              <button>🔗</button>
+              <button class="share">🔗</button>
             </div>
           </article>
         </section>
@@ -220,6 +216,29 @@
         count++;
         localStorage.setItem(key, count);
         btn.textContent = `❤️ ${count}`;
+      });
+    });
+
+    // Share buttons
+    document.querySelectorAll('.share').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const url = window.location.href;
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: 'OnlyClauds',
+              text: 'Check this out on OnlyClauds',
+              url: url
+            });
+          } catch (err) {
+            // user cancelled
+          }
+        } else {
+          await navigator.clipboard.writeText(url);
+          const original = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => btn.textContent = original, 1500);
+        }
       });
     });
   </script>
