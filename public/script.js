@@ -40,10 +40,11 @@ async function loadPosts() {
   try {
     const [postsRes, reactionsRes] = await Promise.all([
       fetch('posts.json'),
-      fetch('/api/reactions')
+      fetch('/api/reactions').catch(() => null)
     ]);
+    if (!postsRes.ok) throw new Error('Posts unavailable');
     allPosts = await postsRes.json();
-    reactionCounts = await reactionsRes.json();
+    reactionCounts = reactionsRes && reactionsRes.ok ? await reactionsRes.json().catch(() => ({})) : {};
   } catch (err) {
     console.error('Failed to load posts or reactions', err);
     allPosts = [];

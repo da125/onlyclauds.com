@@ -1,6 +1,7 @@
-export async function onRequest() {
-  const postsRes = await fetch("https://onlyclauds.com/posts.json");
-  const posts = await postsRes.json();
+import { getPosts } from "../lib/store.js";
+
+export async function onRequest({ request, env }) {
+  const posts = await getPosts(env, new URL(request.url).origin);
 
   const items = posts.map(post => {
     const ext = post.image.split(".").pop().toLowerCase();

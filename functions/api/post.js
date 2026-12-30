@@ -1,46 +1,19 @@
 // Receives a photo from the iOS Shortcut, converts it to WebP through the
-// converter Worker (converter/worker.js) and commits the image together
-// with the updated posts.json.
+// converter Worker (converter/worker.js) and stores the post in KV.
 
-const REPO = "da125/onlyclauds.com";
-const BRANCH = "main";
+import { hasSecret } from "../../lib/auth.js";
+import { getPosts, putImage, savePosts } from "../../lib/store.js";
+
 const WEBP_QUALITY = 80;
 const MAX_WIDTH = 1600;
 const TIME_ZONE = "Europe/Prague";
 const MAX_BYTES = 20 * 1000 * 1000; // Images binding input limit
-const API = `https://api.github.com/repos/${REPO}`;
 
 function reply(message, status = 200) {
   return new Response(message, {
     status,
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
   });
-}
-
-async function sameSecret(a, b) {
-  const enc = new TextEncoder();
-  const [x, y] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(a)),
-    crypto.subtle.digest("SHA-256", enc.encode(b)),
-  ]);
-  const u = new Uint8Array(x), v = new Uint8Array(y);
-  let diff = 0;
-  for (let i = 0; i < u.length; i++) diff |= u[i] ^ v[i];
-  return diff === 0;
-}
-
-function toBase64(bytes) {
-  if (typeof bytes.toBase64 === "function") return bytes.toBase64();
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(bin);
-}
-
-function fromBase64(b64) {
-  const bin = atob(b64.replace(/\s/g, ""));
-  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
 
 function detectImage(bytes) {
@@ -69,67 +42,8 @@ function localTimestamp() {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
 }
 
-function dumpPosts(posts) {
-  return JSON.stringify(posts, null, 2)
-    .replace(/("tags": )\[([^\]]*)\]/g, (_, k, inner) => k + "[" + JSON.parse("[" + inner + "]").map(t => JSON.stringify(t)).join(", ") + "]")
-    + "\n";
-}
-
-function github(token) {
-  return async (path, method = "GET", body) => {
-    const res = await fetch(API + path, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "User-Agent": "onlyclauds-post-bot",
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!res.ok) {
-      const err = new Error(`GitHub rejected the request (${res.status}). Check GITHUB_TOKEN. ${(await res.text()).slice(0, 200)}`);
-      err.status = res.status;
-      throw err;
-    }
-    return res.json();
-  };
-}
-
-async function commitPost(gh, post, webp) {
-  const blob = await gh("/git/blobs", "POST", { content: toBase64(webp), encoding: "base64" });
-  const message = "Add post: " + post.caption.replace(/\s+/g, " ").slice(0, 50);
-
-  for (let attempt = 1; ; attempt++) {
-    const head = (await gh(`/git/ref/heads/${BRANCH}`)).object.sha;
-    const [commit, file] = await Promise.all([
-      gh(`/git/commits/${head}`),
-      gh(`/contents/public/posts.json?ref=${head}`),
-    ]);
-    const posts = JSON.parse(fromBase64(file.content));
-    if (posts.some(p => p.date === post.date)) throw new Error("a post with the same timestamp already exists. Try again.");
-    posts.unshift(post);
-
-    const tree = await gh("/git/trees", "POST", {
-      base_tree: commit.tree.sha,
-      tree: [
-        { path: "public/" + post.image, mode: "100644", type: "blob", sha: blob.sha },
-        { path: "public/posts.json", mode: "100644", type: "blob", content: dumpPosts(posts) },
-      ],
-    });
-    const next = await gh("/git/commits", "POST", { message, tree: tree.sha, parents: [head] });
-    try {
-      await gh(`/git/refs/heads/${BRANCH}`, "PATCH", { sha: next.sha, force: false });
-      return;
-    } catch (err) {
-      if (err.status !== 422 || attempt >= 3) throw err;
-    }
-  }
-}
-
 export async function onRequestPost({ request, env }) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
-  if (!env.POST_SECRET || !(await sameSecret(token, env.POST_SECRET.trim()))) {
+  if (!(await hasSecret(request, env))) {
     return reply("Unauthorized: the token in the Shortcut does not match POST_SECRET.", 401);
   }
 
@@ -137,7 +51,7 @@ export async function onRequestPost({ request, env }) {
   const fail = msg => reply("Not posted: " + msg);
 
   try {
-    if (!env.GITHUB_TOKEN) return fail("GITHUB_TOKEN is missing in Cloudflare.");
+    if (!env.POSTS) return fail("the POSTS binding is missing in the Pages project settings.");
     if (!env.CONVERTER) return fail("the CONVERTER service binding is missing in the Pages project settings.");
 
     let form;
@@ -175,12 +89,15 @@ export async function onRequestPost({ request, env }) {
     const webp = new Uint8Array(await converted.arrayBuffer());
     if (detectImage(webp) !== "webp") return fail("the converter Worker did not return a WebP image. Check that its code was pasted and deployed.");
 
+    const posts = await getPosts(env, new URL(request.url).origin, true);
     const date = localTimestamp();
+    if (posts.some(p => p.date === date)) return fail("a post with the same timestamp already exists. Try again.");
     const post = { date, caption, image: `images/post_${date.replace(/:/g, "-")}.webp`, tags };
     if (location) post.location = location;
 
-    await commitPost(github(env.GITHUB_TOKEN.trim()), post, webp);
-    return reply("Posted! It will appear on onlyclauds.com once the deploy finishes, usually within a minute.");
+    await putImage(env, post.image, webp);
+    await savePosts(env, [post, ...posts]);
+    return reply("Posted ✓");
   } catch (err) {
     return fail(err.message);
   }

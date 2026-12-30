@@ -7,34 +7,36 @@ A joke OnlyFans-style website
 ```
 public/
   index.html    → main page
+  admin.html    → admin page for deleting posts
   style.css     → styles
-  images/       → photos
+  script.js     → frontend
+  images/       → avatar and cover
 functions/
-  feed.xml.js   → RSS feed (Pages Function)
-  api/post.js   → iOS Shortcut photo upload endpoint
+  posts.json.js → list of posts
+  images/       → serves post images from KV
+  feed.xml.js   → RSS feed
+  p/            → link previews for shared posts
+  api/          → upload, reactions, sign-in and admin endpoints
+lib/            → shared storage and auth code
 converter/
   worker.js     → WebP converter (separate Cloudflare Worker)
 ```
 
-## How to add a new post
+## Managing posts
 
-Share a photo from the iOS Photos app to the **Post To OnlyClauds** shortcut.
+- Add: share a photo from the iOS Photos app to the **Post To OnlyClauds** shortcut.
+- Delete: run the **OnlyClauds Admin** shortcut, or open `/admin` on a signed-in device.
 
-Or add it manually:
+Posts and their images are stored in Cloudflare KV, not in this repo. Deleted posts cannot be recovered.
 
-1. Add webp version of a photo to `images/` (`cwebp -q 80 -resize 1600 0 ~/big-photo.jpg -o images/new-post.webp`).
-2. Add an entry at the top of `public/posts.json`:
+## Cloudflare setup
 
-```json
-{
-  "date": "2026-12-30T20:00:00",
-  "caption": "Caption here",
-  "image": "images/new-post.webp",
-  "tags": ["iom", "landscape"]
-}
-```
+- `POST_SECRET`: secret shared with the iOS Shortcuts. Changing it signs out all admin sessions.
+- `POSTS`: KV namespace for posts and images.
+- `REACTIONS`: KV namespace for reaction counts.
+- `CONVERTER`: service binding to the converter Worker.
 
-3. Commit and push
+Image quality and size are set at the top of `functions/api/post.js`.
 
 ## Notes
 
