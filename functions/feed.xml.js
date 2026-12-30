@@ -37,10 +37,12 @@ export async function onRequest() {
 }
 
 function escapeXml(str) {
-  return str
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/\u0027/g, "'")
-    .replace(/"/g, """);
+  const map = {
+    "&": String.fromCharCode(38, 97, 109, 112, 59),
+    "<": String.fromCharCode(38, 108, 116, 59),
+    ">": String.fromCharCode(38, 103, 116, 59),
+    "'": String.fromCharCode(38, 97, 112, 111, 115, 59),
+    '"': String.fromCharCode(38, 113, 117, 111, 116, 59)
+  };
+  return str.replace(/[&<>'"]/g, function(c) { return map[c] || c; });
 }
