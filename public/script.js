@@ -1,5 +1,6 @@
 let allPosts = [];
 let currentFilter = null;
+let openedFromAvatar = false;
 
 async function loadPosts() {
   const res = await fetch('posts.json');
@@ -104,6 +105,7 @@ function initAfterPosts() {
   }
 
   function openLightbox(index) {
+    openedFromAvatar = false;
     currentIndex = index;
     const img = allImages[currentIndex];
     lightboxImg.src = img.src;
@@ -116,17 +118,18 @@ function initAfterPosts() {
   }
 
   function closeLightbox() {
+    openedFromAvatar = false;
     lightbox.classList.remove('active');
   }
 
   function showNext() {
-    if (!isPhotosTabActive()) return;
+    if (!isPhotosTabActive() || openedFromAvatar) return;
     currentIndex = (currentIndex + 1) % allImages.length;
     openLightbox(currentIndex);
   }
 
   function showPrev() {
-    if (!isPhotosTabActive()) return;
+    if (!isPhotosTabActive() || openedFromAvatar) return;
     currentIndex = (currentIndex - 1 + allImages.length) % allImages.length;
     openLightbox(currentIndex);
   }
@@ -149,8 +152,8 @@ function initAfterPosts() {
   document.addEventListener('keydown', (e) => {
     if (!lightbox.classList.contains('active')) return;
     if (e.key === 'Escape') closeLightbox();
-    else if (e.key === 'ArrowRight') { e.preventDefault(); showNext(); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); showPrev(); }
+    else if (!openedFromAvatar && e.key === 'ArrowRight') { e.preventDefault(); showNext(); }
+    else if (!openedFromAvatar && e.key === 'ArrowLeft') { e.preventDefault(); showPrev(); }
   });
 
   const postCount = document.querySelectorAll('.post').length;
@@ -272,6 +275,7 @@ document.getElementById('avatar-img').addEventListener('click', () => {
 });
 
 function openLightboxFromSrc(src, alt) {
+  openedFromAvatar = true;
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightbox-img');
   const lightboxCaption = document.getElementById('lightbox-caption');
