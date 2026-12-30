@@ -1,6 +1,7 @@
 let allPosts = [];
 let currentFilter = null;
 let openedFromAvatar = false;
+let reactionCounts = {};
 
 const tipRejections = [
   "Nope. Still free.",
@@ -35,8 +36,18 @@ function showSkeletons() {
 
 async function loadPosts() {
   showSkeletons();
-  const res = await fetch('posts.json');
-  allPosts = await res.json();
+  try {
+    const [postsRes, reactionsRes] = await Promise.all([
+      fetch('posts.json'),
+      fetch('/api/reactions')
+    ]);
+    allPosts = await postsRes.json();
+    reactionCounts = await reactionsRes.json();
+  } catch (err) {
+    console.error('Failed to load posts or reactions', err);
+    allPosts = [];
+    reactionCounts = {};
+  }
   renderPosts(allPosts);
   renderTags();
   initAfterPosts();
@@ -73,6 +84,10 @@ function checkPaidBadge() {
   }
 }
 
+function getReactionCount(postDate, emoji) {
+  return reactionCounts[`${postDate}:${emoji}`] || 0;
+}
+
 function renderPosts(posts) {
   const feed = document.getElementById('posts');
   feed.innerHTML = '';
@@ -80,11 +95,18 @@ function renderPosts(posts) {
     feed.innerHTML = '<div class="empty-state">Nothing here. Try a different search or tag.</div>';
     return;
   }
-  posts.forEach((post, idx) => {
+  posts.forEach((post) => {
     const article = document.createElement('article');
     article.className = 'post';
     const tagsHtml = (post.tags || []).map(t => `<span class="tag" data-tag="${t}">#${t}</span>`).join(' ');
     const locationHtml = post.location ? `<span class="location">📍 ${post.location}</span>` : '';
+
+    const emojis = ['❤️', '🔥', '😂', '🚗'];
+    const reactionsHtml = emojis.map(emoji => {
+      const count = getReactionCount(post.date, emoji);
+      return `<button class="react" data-emoji="${emoji}" data-date="${post.date}">${emoji}${count > 0 ? ' ' + count : ''}</button>`;
+    }).join('');
+
     article.innerHTML = `
       <div class="post-header">
         <div class="avatar small"><img src="images/avatar.webp" alt=""></div>
@@ -100,10 +122,7 @@ function renderPosts(posts) {
         ${locationHtml}
       </div>
       <div class="actions">
-        <button class="react" data-emoji="❤️" data-post="${idx}">❤️</button>
-        <button class="react" data-emoji="🔥" data-post="${idx}">🔥</button>
-        <button class="react" data-emoji="😂" data-post="${idx}">😂</button>
-        <button class="react" data-emoji="🚗" data-post="${idx}">🚗</button>
+        ${reactionsHtml}
         <button class="share">🔗</button>
       </div>
     `;
@@ -115,7 +134,6 @@ function renderPosts(posts) {
     if (date) el.textContent = timeAgo(date);
   });
 
-  // Blur-up: remove loading class when image loads
   document.querySelectorAll('#posts .post > img').forEach(img => {
     if (img.complete) {
       img.classList.remove('loading');
@@ -220,20 +238,7 @@ function initAfterPosts() {
   const savedSubs = parseInt(localStorage.getItem(subKey)) || 0;
   document.getElementById('sub-count').textContent = savedSubs;
 
-  // Reactions
-  document.querySelectorAll('.react').forEach(btn => {
-    const emoji = btn.dataset.emoji;
-    const postIdx = btn.dataset.post;
-    const key = `react-${postIdx}-${emoji}`;
-    let count = parseInt(localStorage.getItem(key)) || 0;
-    if (count > 0) btn.textContent = `${emoji} ${count}`;
-    btn.addEventListener('click', () => {
-      count++;
-      localStorage.setItem(key, count);
-      btn.textContent = `${emoji} ${count}`;
-    });
-  });
-
+  // Share buttons
   document.querySelectorAll('.share').forEach(btn => {
     btn.addEventListener('click', async () => {
       const url = window.location.href;
@@ -250,6 +255,7 @@ function initAfterPosts() {
     });
   });
 
+  // Tag filters
   document.querySelectorAll('.tag-filter, .tag').forEach(el => {
     el.addEventListener('click', () => {
       const tag = el.dataset.tag;
@@ -264,6 +270,40 @@ function initAfterPosts() {
     });
   });
 }
+
+// Event delegation for reactions (avoids duplicate listeners on re-render)
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.react');
+  if (!btn) return;
+
+  const emoji = btn.dataset.emoji;
+  const postDate = btn.dataset.date;
+  if (!emoji || !postDate) return;
+
+  const key = `${postDate}:${emoji}`;
+  const current = reactionCounts[key] || 0;
+  const next = current + 1;
+
+  // Optimistic update
+  reactionCounts[key] = next;
+  btn.textContent = `${emoji} ${next}`;
+
+  try {
+    const res = await fetch('/api/reactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postDate, emoji })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      reactionCounts[key] = data.count;
+      btn.textContent = `${emoji} ${data.count}`;
+    }
+  } catch (err) {
+    console.error('Failed to save reaction', err);
+    // keep optimistic value
+  }
+});
 
 document.getElementById('search').addEventListener('input', (e) => {
   const q = e.target.value.toLowerCase();
@@ -343,7 +383,6 @@ document.querySelector('.subscribe').addEventListener('click', (e) => {
   localStorage.setItem(subKey, subs);
   document.getElementById('sub-count').textContent = subs;
 
-  // Secret: mark as "paid" for the badge
   localStorage.setItem('onlyclauds-paid', '1');
   checkPaidBadge();
 
