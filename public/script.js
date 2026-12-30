@@ -1,37 +1,11 @@
-// Load and render posts
+let allPosts = [];
+let currentFilter = null;
+
 async function loadPosts() {
   const res = await fetch('posts.json');
-  const posts = await res.json();
-  const feed = document.getElementById('posts');
-
-  posts.forEach(post => {
-    const article = document.createElement('article');
-    article.className = 'post';
-    article.innerHTML = `
-      <div class="post-header">
-        <div class="avatar small">C</div>
-        <div>
-          <strong>Claudiu</strong> <span class="verified">✓</span>
-          <span class="time" data-date="${post.date}"></span>
-        </div>
-      </div>
-      <p class="caption">${post.caption}</p>
-      <img src="${post.image}" alt="${post.caption}">
-      <div class="actions">
-        <button>❤️ ${post.likes || 0}</button>
-        <button class="share">🔗</button>
-      </div>
-    `;
-    feed.appendChild(article);
-  });
-
-  // Update relative times
-  document.querySelectorAll('.time').forEach(el => {
-    const date = el.dataset.date;
-    if (date) el.textContent = timeAgo(date);
-  });
-
-  // Re-bind everything that depends on posts existing
+  allPosts = await res.json();
+  renderPosts(allPosts);
+  renderTags();
   initAfterPosts();
 }
 
@@ -50,8 +24,45 @@ function timeAgo(dateStr) {
   return then.toLocaleDateString();
 }
 
+function renderPosts(posts) {
+  const feed = document.getElementById('posts');
+  feed.innerHTML = '';
+  posts.forEach(post => {
+    const article = document.createElement('article');
+    article.className = 'post';
+    const tagsHtml = (post.tags || []).map(t => `<span class="tag" data-tag="${t}">#${t}</span>`).join(' ');
+    article.innerHTML = `
+      <div class="post-header">
+        <div class="avatar small">C</div>
+        <div>
+          <strong>Claudiu</strong> <span class="verified">✓</span>
+          <span class="time" data-date="${post.date}"></span>
+        </div>
+      </div>
+      <p class="caption">${post.caption}</p>
+      <img src="${post.image}" alt="${post.caption}" loading="lazy">
+      <div class="post-tags">${tagsHtml}</div>
+      <div class="actions">
+        <button>❤️ ${post.likes || 0}</button>
+        <button class="share">🔗</button>
+      </div>
+    `;
+    feed.appendChild(article);
+  });
+
+  document.querySelectorAll('.time').forEach(el => {
+    const date = el.dataset.date;
+    if (date) el.textContent = timeAgo(date);
+  });
+}
+
+function renderTags() {
+  const allTags = [...new Set(allPosts.flatMap(p => p.tags || []))];
+  const bar = document.getElementById('tags-bar');
+  bar.innerHTML = allTags.map(t => `<button class="tag-filter" data-tag="${t}">#${t}</button>`).join('');
+}
+
 function initAfterPosts() {
-  // Collect images for lightbox + photos grid
   const allImages = [];
   document.querySelectorAll('#posts img').forEach(img => {
     allImages.push({ src: img.src, alt: img.alt });
@@ -63,13 +74,14 @@ function initAfterPosts() {
     const img = document.createElement('img');
     img.src = imgData.src;
     img.alt = imgData.alt;
+    img.loading = 'lazy';
     img.dataset.index = index;
     photosSection.appendChild(img);
   });
 
-  // Lightbox setup (same as before)
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxCaption = document.getElementById('lightbox-caption');
   let currentIndex = 0;
 
   function isPhotosTabActive() {
@@ -81,6 +93,7 @@ function initAfterPosts() {
     const img = allImages[currentIndex];
     lightboxImg.src = img.src;
     lightboxImg.alt = img.alt || '';
+    lightboxCaption.textContent = img.alt || '';
     lightbox.classList.add('active');
   }
 
@@ -108,8 +121,12 @@ function initAfterPosts() {
     img.addEventListener('click', () => openLightbox(parseInt(img.dataset.index)));
   });
 
-  lightbox.addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
   document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
+  document.querySelector('.lightbox-prev').addEventListener('click', (e) => { e.stopPropagation(); showPrev(); });
+  document.querySelector('.lightbox-next').addEventListener('click', (e) => { e.stopPropagation(); showNext(); });
 
   document.addEventListener('keydown', (e) => {
     if (!lightbox.classList.contains('active')) return;
@@ -118,7 +135,6 @@ function initAfterPosts() {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); showPrev(); }
   });
 
-  // Post count
   const postCount = document.querySelectorAll('.post').length;
   document.querySelector('.stats').innerHTML = `
     <span><strong>${postCount}</strong> posts</span>
@@ -126,12 +142,10 @@ function initAfterPosts() {
     <span><strong id="sub-count">0</strong> paid subscribers</span>
   `;
 
-  // Restore subscriber count
   const subKey = 'onlyclauds-subs';
   const savedSubs = parseInt(localStorage.getItem(subKey)) || 0;
   document.getElementById('sub-count').textContent = savedSubs;
 
-  // Likes
   document.querySelectorAll('.actions button').forEach((btn, index) => {
     if (!btn.textContent.includes('❤️')) return;
     const key = 'like-' + index;
@@ -144,7 +158,6 @@ function initAfterPosts() {
     });
   });
 
-  // Share
   document.querySelectorAll('.share').forEach(btn => {
     btn.addEventListener('click', async () => {
       const url = window.location.href;
@@ -160,38 +173,63 @@ function initAfterPosts() {
       }
     });
   });
+
+  document.querySelectorAll('.tag-filter, .tag').forEach(el => {
+    el.addEventListener('click', () => {
+      const tag = el.dataset.tag;
+      if (currentFilter === tag) {
+        currentFilter = null;
+        renderPosts(allPosts);
+      } else {
+        currentFilter = tag;
+        renderPosts(allPosts.filter(p => (p.tags || []).includes(tag)));
+      }
+      initAfterPosts();
+    });
+  });
 }
 
-// Start
-loadPosts();
+document.getElementById('search').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  const filtered = allPosts.filter(p => p.caption.toLowerCase().includes(q));
+  renderPosts(filtered);
+  initAfterPosts();
+});
 
-// Sidebar navigation
+const darkToggle = document.getElementById('dark-toggle');
+if (localStorage.getItem('dark') === '1') document.body.classList.add('dark');
+darkToggle.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('dark', document.body.classList.contains('dark') ? '1' : '0');
+  darkToggle.textContent = document.body.classList.contains('dark') ? '☀️ Light' : '🌙 Dark';
+});
+darkToggle.textContent = document.body.classList.contains('dark') ? '☀️ Light' : '🌙 Dark';
+
+document.getElementById('tip-jar').addEventListener('click', () => {
+  alert("Nope. Still free.\n\n(But thanks for the thought.)");
+});
+
 document.querySelectorAll('.nav-link').forEach(link => {
   link.addEventListener('click', (e) => {
     e.preventDefault();
     document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
     link.classList.add('active');
-
     const view = link.dataset.view;
     document.getElementById('home-view').classList.toggle('hidden', view !== 'home');
     document.getElementById('about-view').classList.toggle('hidden', view !== 'about');
   });
 });
 
-// Tabs
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
-
     document.getElementById('posts').classList.add('hidden');
     document.getElementById('photos').classList.add('hidden');
-
     document.getElementById(tab.dataset.tab).classList.remove('hidden');
   });
 });
 
-// Subscribe button
 document.querySelector('.subscribe').addEventListener('click', () => {
   const subKey = 'onlyclauds-subs';
   let subs = parseInt(localStorage.getItem(subKey)) || 0;
@@ -200,3 +238,5 @@ document.querySelector('.subscribe').addEventListener('click', () => {
   document.getElementById('sub-count').textContent = subs;
   alert("You're subscribed.\nIt's free. Welcome to OnlyClauds.");
 });
+
+loadPosts();

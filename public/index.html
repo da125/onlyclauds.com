@@ -7,6 +7,13 @@
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>C</text></svg>">
   <link rel="alternate" type="application/rss+xml" title="OnlyClauds" href="/feed.xml">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="OnlyClauds">
+  <meta property="og:description" content="Daily crap and whatever else is going on. No subscription required.">
+  <meta property="og:image" content="https://onlyclauds.com/images/post1.jpg">
+  <meta property="og:url" content="https://onlyclauds.com/">
+  <meta property="og:type" content="website">
 </head>
 <body>
   <div class="app">
@@ -16,6 +23,10 @@
         <a href="#" class="nav-link active" data-view="home">Home</a>
         <a href="#" class="nav-link" data-view="about">About</a>
       </nav>
+      <div class="sidebar-bottom">
+        <button id="dark-toggle" class="dark-toggle">🌙 Dark</button>
+        <button id="tip-jar" class="tip-jar">☕ Tip jar</button>
+      </div>
     </aside>
 
     <main class="main">
@@ -39,19 +50,21 @@
           </div>
         </header>
 
+        <div class="search-bar">
+          <input type="text" id="search" placeholder="Search posts...">
+        </div>
+
+        <div class="tags-bar" id="tags-bar"></div>
+
         <div class="tabs">
           <button class="tab active" data-tab="posts">Posts</button>
           <button class="tab" data-tab="photos">Photos</button>
         </div>
 
-        <!-- Posts feed -->
         <section class="feed" id="posts"></section>
-
-        <!-- Photos dump -->
         <section class="photos-grid hidden" id="photos"></section>
       </div>
 
-      <!-- About view -->
       <section class="about hidden" id="about-view">
         <h2>About OnlyClauds</h2>
         <p>Welcome to my onlyclauds page.</p>
@@ -61,10 +74,14 @@
     </main>
   </div>
 
-  <!-- Lightbox -->
   <div class="lightbox" id="lightbox">
     <span class="lightbox-close">&times;</span>
-    <img id="lightbox-img" src="" alt="">
+    <button class="lightbox-prev">‹</button>
+    <button class="lightbox-next">›</button>
+    <div class="lightbox-content">
+      <img id="lightbox-img" src="" alt="">
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
   </div>
 
   <script src="script.js"></script>

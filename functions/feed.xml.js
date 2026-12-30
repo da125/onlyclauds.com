@@ -9,6 +9,7 @@ export async function onRequest() {
       <guid>https://onlyclauds.com/#${post.date}</guid>
       <pubDate>${new Date(post.date).toUTCString()}</pubDate>
       <description><![CDATA[${post.caption}]]></description>
+      <enclosure url="https://onlyclauds.com/${post.image}" type="image/jpeg" />
     </item>
   `).join('');
 
