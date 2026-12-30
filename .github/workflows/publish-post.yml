@@ -1,0 +1,24 @@
+name: Publish post
+
+on:
+  repository_dispatch:
+    types: [new-post]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out repository
+        run: git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+
+      - name: Install image libraries
+        run: python3 -m pip install --quiet --user --break-system-packages pillow pillow-heif
+
+      - name: Convert photo and publish
+        run: python3 .github/scripts/publish_post.py

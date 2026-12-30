@@ -3,7 +3,8 @@ export async function onRequestGet({ env }) {
   const counts = {};
 
   await Promise.all(
-    list.keys.map(async (key) => {
+    // Keys starting with "upload:" are temporary photos from /api/post.
+    list.keys.filter((key) => !key.name.startsWith("upload:")).map(async (key) => {
       const value = await env.REACTIONS.get(key.name);
       counts[key.name] = parseInt(value || "0", 10);
     })
