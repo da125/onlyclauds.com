@@ -2,6 +2,7 @@ let allPosts = [];
 let currentFilter = null;
 let openedFromAvatar = false;
 let reactionCounts = {};
+let allImages = [];
 
 const tipRejections = [
   "Nope. Still free.",
@@ -150,7 +151,7 @@ function renderTags() {
 }
 
 function initAfterPosts() {
-  const allImages = [];
+  allImages = [];
   document.querySelectorAll('#posts .post > img').forEach(img => {
     allImages.push({ src: img.src, alt: img.alt });
   });
@@ -166,143 +167,159 @@ function initAfterPosts() {
     photosSection.appendChild(img);
   });
 
+  const postCount = document.querySelectorAll('.post').length;
+  const stats = document.querySelector('.stats');
+  if (stats) {
+    stats.innerHTML = `
+      <span><strong>${postCount}</strong> posts</span>
+      <span><strong>∞</strong> likes</span>
+      <span><strong id="sub-count">0</strong> paid subscribers</span>
+    `;
+    const subKey = 'onlyclauds-subs';
+    const savedSubs = parseInt(localStorage.getItem(subKey)) || 0;
+    const subEl = document.getElementById('sub-count');
+    if (subEl) subEl.textContent = savedSubs;
+  }
+}
+
+// Event delegation — attached once
+document.addEventListener('click', async (e) => {
+  // Reactions
+  const reactBtn = e.target.closest('.react');
+  if (reactBtn) {
+    const emoji = reactBtn.dataset.emoji;
+    const postDate = reactBtn.dataset.date;
+    if (!emoji || !postDate) return;
+
+    const key = `${postDate}:${emoji}`;
+    const current = reactionCounts[key] || 0;
+    const next = current + 1;
+
+    reactionCounts[key] = next;
+    reactBtn.textContent = `${emoji} ${next}`;
+
+    try {
+      const res = await fetch('/api/reactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postDate, emoji })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        reactionCounts[key] = data.count;
+        reactBtn.textContent = `${emoji} ${data.count}`;
+      }
+    } catch (err) {
+      console.error('Failed to save reaction', err);
+    }
+    return;
+  }
+
+  // Share
+  const shareBtn = e.target.closest('.share');
+  if (shareBtn) {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'OnlyClauds', text: 'Check this out on OnlyClauds', url });
+      } catch (err) {}
+    } else {
+      await navigator.clipboard.writeText(url);
+      const original = shareBtn.textContent;
+      shareBtn.textContent = 'Copied!';
+      setTimeout(() => shareBtn.textContent = original, 1500);
+    }
+    return;
+  }
+
+  // Tags / filters
+  const tagEl = e.target.closest('.tag, .tag-filter');
+  if (tagEl) {
+    const tag = tagEl.dataset.tag;
+    if (currentFilter === tag) {
+      currentFilter = null;
+      renderPosts(allPosts);
+    } else {
+      currentFilter = tag;
+      renderPosts(allPosts.filter(p => (p.tags || []).includes(tag)));
+    }
+    initAfterPosts();
+    return;
+  }
+
+  // Post images → lightbox
+  const postImg = e.target.closest('#posts .post > img');
+  if (postImg) {
+    const imgs = [...document.querySelectorAll('#posts .post > img')];
+    const index = imgs.indexOf(postImg);
+    openLightbox(index);
+    return;
+  }
+
+  // Photos grid images
+  const photoImg = e.target.closest('#photos img');
+  if (photoImg) {
+    openLightbox(parseInt(photoImg.dataset.index, 10));
+    return;
+  }
+});
+
+// Lightbox helpers (stable)
+function openLightbox(index) {
+  openedFromAvatar = false;
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightbox-img');
   const lightboxCaption = document.getElementById('lightbox-caption');
-  let currentIndex = 0;
+  const img = allImages[index];
+  if (!img) return;
 
-  function isPhotosTabActive() {
-    return !document.getElementById('photos').classList.contains('hidden');
-  }
+  lightboxImg.src = img.src;
+  lightboxImg.alt = img.alt || '';
+  lightboxCaption.textContent = img.alt || '';
+  lightbox.classList.add('active');
 
-  function openLightbox(index) {
-    openedFromAvatar = false;
-    currentIndex = index;
-    const img = allImages[currentIndex];
-    lightboxImg.src = img.src;
-    lightboxImg.alt = img.alt || '';
-    lightboxCaption.textContent = img.alt || '';
-    lightbox.classList.add('active');
-    const showArrows = isPhotosTabActive();
-    document.querySelector('.lightbox-prev').style.display = showArrows ? '' : 'none';
-    document.querySelector('.lightbox-next').style.display = showArrows ? '' : 'none';
-  }
+  const showArrows = !document.getElementById('photos').classList.contains('hidden');
+  document.querySelector('.lightbox-prev').style.display = showArrows ? '' : 'none';
+  document.querySelector('.lightbox-next').style.display = showArrows ? '' : 'none';
 
-  function closeLightbox() {
-    openedFromAvatar = false;
-    lightbox.classList.remove('active');
-  }
-
-  function showNext() {
-    if (!isPhotosTabActive() || openedFromAvatar) return;
-    currentIndex = (currentIndex + 1) % allImages.length;
-    openLightbox(currentIndex);
-  }
-
-  function showPrev() {
-    if (!isPhotosTabActive() || openedFromAvatar) return;
-    currentIndex = (currentIndex - 1 + allImages.length) % allImages.length;
-    openLightbox(currentIndex);
-  }
-
-  document.querySelectorAll('#posts .post > img').forEach((img, index) => {
-    img.addEventListener('click', () => openLightbox(index));
-  });
-
-  document.querySelectorAll('#photos img').forEach(img => {
-    img.addEventListener('click', () => openLightbox(parseInt(img.dataset.index)));
-  });
-
-  lightbox.addEventListener('click', (e) => {
-    if (e.target === lightbox) closeLightbox();
-  });
-  document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
-  document.querySelector('.lightbox-prev').addEventListener('click', (e) => { e.stopPropagation(); showPrev(); });
-  document.querySelector('.lightbox-next').addEventListener('click', (e) => { e.stopPropagation(); showNext(); });
-
-  document.addEventListener('keydown', (e) => {
-    if (!lightbox.classList.contains('active')) return;
-    if (e.key === 'Escape') closeLightbox();
-    else if (!openedFromAvatar && e.key === 'ArrowRight') { e.preventDefault(); showNext(); }
-    else if (!openedFromAvatar && e.key === 'ArrowLeft') { e.preventDefault(); showPrev(); }
-  });
-
-  const postCount = document.querySelectorAll('.post').length;
-  document.querySelector('.stats').innerHTML = `
-    <span><strong>${postCount}</strong> posts</span>
-    <span><strong>∞</strong> likes</span>
-    <span><strong id="sub-count">0</strong> paid subscribers</span>
-  `;
-
-  const subKey = 'onlyclauds-subs';
-  const savedSubs = parseInt(localStorage.getItem(subKey)) || 0;
-  document.getElementById('sub-count').textContent = savedSubs;
-
-  // Share buttons
-  document.querySelectorAll('.share').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const url = window.location.href;
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: 'OnlyClauds', text: 'Check this out on OnlyClauds', url });
-        } catch (err) {}
-      } else {
-        await navigator.clipboard.writeText(url);
-        const original = btn.textContent;
-        btn.textContent = 'Copied!';
-        setTimeout(() => btn.textContent = original, 1500);
-      }
-    });
-  });
-
-  // Tag filters
-  document.querySelectorAll('.tag-filter, .tag').forEach(el => {
-    el.addEventListener('click', () => {
-      const tag = el.dataset.tag;
-      if (currentFilter === tag) {
-        currentFilter = null;
-        renderPosts(allPosts);
-      } else {
-        currentFilter = tag;
-        renderPosts(allPosts.filter(p => (p.tags || []).includes(tag)));
-      }
-      initAfterPosts();
-    });
-  });
+  lightbox.dataset.currentIndex = index;
 }
 
-// Event delegation for reactions (avoids duplicate listeners on re-render)
-document.addEventListener('click', async (e) => {
-  const btn = e.target.closest('.react');
-  if (!btn) return;
+function closeLightbox() {
+  openedFromAvatar = false;
+  document.getElementById('lightbox').classList.remove('active');
+}
 
-  const emoji = btn.dataset.emoji;
-  const postDate = btn.dataset.date;
-  if (!emoji || !postDate) return;
+function showNext() {
+  if (document.getElementById('photos').classList.contains('hidden') || openedFromAvatar) return;
+  const lightbox = document.getElementById('lightbox');
+  let idx = parseInt(lightbox.dataset.currentIndex || '0', 10);
+  idx = (idx + 1) % allImages.length;
+  openLightbox(idx);
+}
 
-  const key = `${postDate}:${emoji}`;
-  const current = reactionCounts[key] || 0;
-  const next = current + 1;
+function showPrev() {
+  if (document.getElementById('photos').classList.contains('hidden') || openedFromAvatar) return;
+  const lightbox = document.getElementById('lightbox');
+  let idx = parseInt(lightbox.dataset.currentIndex || '0', 10);
+  idx = (idx - 1 + allImages.length) % allImages.length;
+  openLightbox(idx);
+}
 
-  // Optimistic update
-  reactionCounts[key] = next;
-  btn.textContent = `${emoji} ${next}`;
+// Lightbox controls (attached once)
+document.getElementById('lightbox').addEventListener('click', (e) => {
+  if (e.target.id === 'lightbox') closeLightbox();
+});
+document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
+document.querySelector('.lightbox-prev').addEventListener('click', (e) => { e.stopPropagation(); showPrev(); });
+document.querySelector('.lightbox-next').addEventListener('click', (e) => { e.stopPropagation(); showNext(); });
 
-  try {
-    const res = await fetch('/api/reactions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ postDate, emoji })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      reactionCounts[key] = data.count;
-      btn.textContent = `${emoji} ${data.count}`;
-    }
-  } catch (err) {
-    console.error('Failed to save reaction', err);
-    // keep optimistic value
-  }
+document.addEventListener('keydown', (e) => {
+  const lightbox = document.getElementById('lightbox');
+  if (!lightbox.classList.contains('active')) return;
+  if (e.key === 'Escape') closeLightbox();
+  else if (!openedFromAvatar && e.key === 'ArrowRight') { e.preventDefault(); showNext(); }
+  else if (!openedFromAvatar && e.key === 'ArrowLeft') { e.preventDefault(); showPrev(); }
 });
 
 document.getElementById('search').addEventListener('input', (e) => {
@@ -312,7 +329,6 @@ document.getElementById('search').addEventListener('input', (e) => {
   initAfterPosts();
 });
 
-// Keyboard shortcut: / focuses search
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
     e.preventDefault();
@@ -329,20 +345,17 @@ darkToggle.addEventListener('click', () => {
 });
 darkToggle.textContent = document.body.classList.contains('dark') ? '☀️ Light' : '🌙 Dark';
 
-// Mobile dark toggle
 document.getElementById('mobile-dark').addEventListener('click', () => {
   document.body.classList.toggle('dark');
   localStorage.setItem('dark', document.body.classList.contains('dark') ? '1' : '0');
   darkToggle.textContent = document.body.classList.contains('dark') ? '☀️ Light' : '🌙 Dark';
 });
 
-// Tip jar with random rejection
 document.getElementById('tip-jar').addEventListener('click', () => {
   const msg = tipRejections[Math.floor(Math.random() * tipRejections.length)];
   alert(msg + "\n\n(But thanks for the thought.)");
 });
 
-// Back to top
 const backBtn = document.getElementById('back-to-top');
 window.addEventListener('scroll', () => {
   backBtn.classList.toggle('visible', window.scrollY > 400);
