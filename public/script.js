@@ -2,6 +2,16 @@ let allPosts = [];
 let currentFilter = null;
 let openedFromAvatar = false;
 
+const tipRejections = [
+  "Nope. Still free.",
+  "Nice try. It's free.",
+  "The tip jar is decorative.",
+  "I already have coffee. Thanks though.",
+  "This is not a real OnlyFans.",
+  "Your money is no good here.",
+  "Subscribe for free instead."
+];
+
 async function loadPosts() {
   const res = await fetch('posts.json');
   allPosts = await res.json();
@@ -9,6 +19,7 @@ async function loadPosts() {
   renderTags();
   initAfterPosts();
   updateLastUpdated();
+  checkPaidBadge();
 }
 
 function timeAgo(dateStr) {
@@ -33,9 +44,20 @@ function updateLastUpdated() {
   if (el) el.textContent = 'Last updated ' + timeAgo(latest.date);
 }
 
+function checkPaidBadge() {
+  const badge = document.getElementById('paid-badge');
+  if (localStorage.getItem('onlyclauds-paid') === '1') {
+    badge.classList.remove('hidden');
+  }
+}
+
 function renderPosts(posts) {
   const feed = document.getElementById('posts');
   feed.innerHTML = '';
+  if (posts.length === 0) {
+    feed.innerHTML = '<div class="empty-state">Nothing here. Try a different search or tag.</div>';
+    return;
+  }
   posts.forEach((post, idx) => {
     const article = document.createElement('article');
     article.className = 'post';
@@ -236,8 +258,26 @@ darkToggle.addEventListener('click', () => {
 });
 darkToggle.textContent = document.body.classList.contains('dark') ? '☀️ Light' : '🌙 Dark';
 
+// Mobile dark toggle
+document.getElementById('mobile-dark').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('dark', document.body.classList.contains('dark') ? '1' : '0');
+  darkToggle.textContent = document.body.classList.contains('dark') ? '☀️ Light' : '🌙 Dark';
+});
+
+// Tip jar with random rejection
 document.getElementById('tip-jar').addEventListener('click', () => {
-  alert("Nope. Still free.\n\n(But thanks for the thought.)");
+  const msg = tipRejections[Math.floor(Math.random() * tipRejections.length)];
+  alert(msg + "\n\n(But thanks for the thought.)");
+});
+
+// Back to top
+const backBtn = document.getElementById('back-to-top');
+window.addEventListener('scroll', () => {
+  backBtn.classList.toggle('visible', window.scrollY > 400);
+});
+backBtn.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 document.querySelectorAll('.nav-link').forEach(link => {
@@ -261,12 +301,21 @@ document.querySelectorAll('.tab').forEach(tab => {
   });
 });
 
-document.querySelector('.subscribe').addEventListener('click', () => {
+document.querySelector('.subscribe').addEventListener('click', (e) => {
+  const btn = e.currentTarget;
+  btn.classList.add('unlocking');
+  setTimeout(() => btn.classList.remove('unlocking'), 600);
+
   const subKey = 'onlyclauds-subs';
   let subs = parseInt(localStorage.getItem(subKey)) || 0;
   subs++;
   localStorage.setItem(subKey, subs);
   document.getElementById('sub-count').textContent = subs;
+
+  // Secret: mark as "paid" for the badge
+  localStorage.setItem('onlyclauds-paid', '1');
+  checkPaidBadge();
+
   alert("You're subscribed.\nIt's free. Welcome to OnlyClauds.");
 });
 
