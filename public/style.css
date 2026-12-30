@@ -167,7 +167,13 @@ body.dark .skeleton-avatar, body.dark .skeleton-line, body.dark .skeleton-img { 
   display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 12px; padding: 16px 20px;
 }
-.photos-grid img { width: 100%; border-radius: 8px; display: block; cursor: pointer; }
+.photos-grid img {
+  width: 100%; border-radius: 8px; display: block; cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.photos-grid img:hover {
+  transform: scale(1.02);
+}
 .hidden { display: none; }
 .about { padding: 24px 20px; max-width: 680px; }
 .about h2 { margin-bottom: 16px; }
