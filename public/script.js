@@ -42,7 +42,7 @@ function renderPosts(posts) {
     const locationHtml = post.location ? `<span class="location">📍 ${post.location}</span>` : '';
     article.innerHTML = `
       <div class="post-header">
-        <div class="avatar small">C</div>
+        <div class="avatar small"><img src="images/avatar.webp" alt=""></div>
         <div>
           <strong>Claudiu</strong> <span class="verified">✓</span>
           <span class="time" data-date="${post.date}"></span>
@@ -266,5 +266,21 @@ document.querySelector('.subscribe').addEventListener('click', () => {
   document.getElementById('sub-count').textContent = subs;
   alert("You're subscribed.\nIt's free. Welcome to OnlyClauds.");
 });
+
+document.getElementById('avatar-img').addEventListener('click', () => {
+  openLightboxFromSrc('images/avatar.webp', 'Claudiu');
+});
+
+function openLightboxFromSrc(src, alt) {
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxCaption = document.getElementById('lightbox-caption');
+  lightboxImg.src = src;
+  lightboxImg.alt = alt || '';
+  lightboxCaption.textContent = alt || '';
+  lightbox.classList.add('active');
+  document.querySelector('.lightbox-prev').style.display = 'none';
+  document.querySelector('.lightbox-next').style.display = 'none';
+}
 
 loadPosts();
