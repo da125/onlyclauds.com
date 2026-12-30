@@ -1,12 +1,12 @@
 import { getPosts } from '../../lib/store.js';
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ env, params }) {
   const date = params.path?.[0];
   if (!date) {
     return Response.redirect('https://onlyclauds.com/', 302);
   }
 
-  const posts = await getPosts(env, new URL(request.url).origin);
+  const posts = await getPosts(env);
   const post = posts.find(p => p.date === date);
 
   if (!post) {

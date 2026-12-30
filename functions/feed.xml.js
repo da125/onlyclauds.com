@@ -1,7 +1,7 @@
 import { getPosts } from "../lib/store.js";
 
-export async function onRequest({ request, env }) {
-  const posts = await getPosts(env, new URL(request.url).origin);
+export async function onRequest({ env }) {
+  const posts = await getPosts(env);
 
   const items = posts.map(post => {
     const ext = post.image.split(".").pop().toLowerCase();

@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
   }
   if (!EMOJIS.includes(emoji)) return fail('Unknown reaction');
 
-  const posts = await getPosts(env, new URL(request.url).origin);
+  const posts = await getPosts(env);
   if (!posts.some(p => p.date === postDate)) return fail('Unknown post', 404);
 
   const counts = await getReactions(env);

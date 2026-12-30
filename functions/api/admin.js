@@ -7,7 +7,7 @@ const json = (data, status = 200, headers = {}) =>
 export async function onRequestGet({ request, env }) {
   if (!(await isAdmin(request, env))) return json({ error: 'Not signed in' }, 401);
   if (!env.POSTS) return json({ error: 'The POSTS binding is missing in the Pages project settings.' }, 503);
-  return json({ posts: await getPosts(env, new URL(request.url).origin, true) });
+  return json({ posts: await getPosts(env) });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -45,7 +45,7 @@ export async function onRequestPost({ request, env }) {
   if (!(await isAdmin(request, env))) return json({ error: 'Not signed in' }, 401);
 
   if (body.action === 'delete') {
-    const posts = await getPosts(env, origin, true);
+    const posts = await getPosts(env);
     const post = posts.find(p => p.date === body.date);
     if (!post) return json({ error: 'Post not found' }, 404);
 

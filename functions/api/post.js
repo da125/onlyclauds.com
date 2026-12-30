@@ -101,7 +101,7 @@ export async function onRequestPost({ request, env }) {
     const webp = new Uint8Array(await converted.arrayBuffer());
     if (detectImage(webp) !== "webp") return fail("the converter Worker did not return a WebP image. Check that its code was pasted and deployed.");
 
-    const posts = await getPosts(env, new URL(request.url).origin, true);
+    const posts = await getPosts(env);
     const date = localTimestamp();
     if (posts.some(p => p.date === date)) return fail("a post with the same timestamp already exists. Try again.");
     const post = { date, caption, image: `images/post_${date.replace(/:/g, "-")}.webp`, tags };
