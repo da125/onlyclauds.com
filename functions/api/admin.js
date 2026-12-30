@@ -1,4 +1,4 @@
-import { LOGIN_TTL, SESSION_TTL, checkToken, isAdmin, makeToken, sessionCookie } from '../../lib/auth.js';
+import { claimPairing, startPairing, LOGIN_TTL, SESSION_TTL, checkToken, isAdmin, makeToken, sessionCookie } from '../../lib/auth.js';
 import { deleteImage, getPosts, getReactions, saveReactions, savePosts } from '../../lib/store.js';
 
 const json = (data, status = 200, headers = {}) =>
@@ -27,6 +27,15 @@ export async function onRequestPost({ request, env }) {
     if (!env.POSTS) return json({ error: 'The POSTS binding is missing in the Pages project settings.' }, 503);
     if (await env.POSTS.get('used:' + nonce)) return json({ error: 'This sign-in link was already used.' }, 401);
     await env.POSTS.put('used:' + nonce, '1', { expirationTtl: LOGIN_TTL + 60 });
+    const session = await makeToken(env, 'session', SESSION_TTL);
+    return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(session, SESSION_TTL) });
+  }
+
+  if (body.action === 'pair' || body.action === 'claim') {
+    if (!env.POST_SECRET) return json({ error: 'POST_SECRET is missing in Cloudflare.' }, 503);
+    if (!env.POSTS) return json({ error: 'The POSTS binding is missing in the Pages project settings.' }, 503);
+    if (body.action === 'pair') return json(await startPairing(env));
+    if (!(await claimPairing(env, body.secret))) return json({ pending: true });
     const session = await makeToken(env, 'session', SESSION_TTL);
     return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(session, SESSION_TTL) });
   }

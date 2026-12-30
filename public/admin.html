@@ -28,6 +28,12 @@
     button.del { color: #e5484d; }
     button.yes { background: #d13438; border-color: #d13438; color: #fff; }
     button:disabled { opacity: .5; }
+    #pair { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    #pair[hidden] { display: none; }
+    #pair ol { padding-left: 20px; margin: 12px 0; }
+    #pair li { margin-bottom: 6px; }
+    #code { font-size: 28px; font-weight: 700; letter-spacing: 1px; user-select: all; -webkit-user-select: all; margin: 12px 0; }
+    button.main { background: #00aff0; border-color: #00aff0; color: #fff; }
   </style>
 </head>
 <body>
@@ -38,13 +44,27 @@
       <button id="logout" hidden>Sign out</button>
     </header>
     <p id="msg">Loading…</p>
+    <section id="pair" hidden>
+      <div id="start">
+        <p>Sign in once with your post shortcut. This browser then stays signed in for 90 days.</p>
+        <p style="margin-top:12px"><button class="main" id="getcode">Get sign-in code</button></p>
+      </div>
+      <div id="wait" hidden>
+        <p id="code"></p>
+        <ol>
+          <li>Share any photo from Photos to your <b>Post To OnlyClauds</b> shortcut.</li>
+          <li>Enter the text above as the caption. Leave tags and location empty.</li>
+          <li>Come back here. The photo won't be posted.</li>
+        </ol>
+        <p class="meta">Waiting for approval… This can take up to a minute.</p>
+      </div>
+    </section>
     <div id="list"></div>
   </main>
   <script>
     const msg = document.getElementById('msg');
     const list = document.getElementById('list');
     const logout = document.getElementById('logout');
-    const hint = 'Run the OnlyClauds Admin shortcut on your phone to sign in.';
 
     async function api(body) {
       const res = await fetch('/api/admin', body ? {
@@ -98,24 +118,79 @@
       return card;
     }
 
-    logout.onclick = async () => {
-      await api({ action: 'logout' });
+    const pair = document.getElementById('pair');
+    const start = document.getElementById('start');
+    const wait = document.getElementById('wait');
+    const getcode = document.getElementById('getcode');
+    let timer;
+
+    function signedOut(text) {
       list.replaceChildren();
       logout.hidden = true;
-      msg.textContent = 'Signed out. ' + hint;
+      msg.textContent = text || '';
+      pair.hidden = false;
+      start.hidden = false;
+      wait.hidden = true;
+    }
+
+    function stopPairing(text) {
+      clearInterval(timer);
+      localStorage.removeItem('oc-pair');
+      signedOut(text);
+    }
+
+    function watch(p) {
+      pair.hidden = false;
+      start.hidden = true;
+      wait.hidden = false;
+      document.getElementById('code').textContent = 'login ' + p.code;
+      let busy = false;
+      const check = async () => {
+        if (busy || document.hidden) return;
+        if (Date.now() > p.expires) return stopPairing('That code expired. Get a new one.');
+        busy = true;
+        try {
+          const r = await api({ action: 'claim', secret: p.secret });
+          if (r.ok && !r.pending) {
+            clearInterval(timer);
+            localStorage.removeItem('oc-pair');
+            await load();
+          }
+        } catch {}
+        busy = false;
+      };
+      clearInterval(timer);
+      timer = setInterval(check, 4000);
+      document.onvisibilitychange = check;
+      check();
+    }
+
+    getcode.onclick = async () => {
+      getcode.disabled = true;
+      const r = await api({ action: 'pair' }).catch(() => ({ error: 'Network error. Try again.' }));
+      getcode.disabled = false;
+      if (!r.ok) { msg.textContent = r.error; return; }
+      msg.textContent = '';
+      const p = { code: r.code, secret: r.secret, expires: Date.now() + 10 * 60 * 1000 };
+      localStorage.setItem('oc-pair', JSON.stringify(p));
+      watch(p);
     };
 
-    (async () => {
-      const q = new URLSearchParams(location.search);
-      if (location.search) history.replaceState(null, '', '/admin');
-      let problem = q.get('e') ? 'The shortcut token does not match POST_SECRET.' : '';
+    logout.onclick = async () => {
+      await api({ action: 'logout' });
+      signedOut('Signed out.');
+    };
+
+    async function load(problem) {
       try {
-        if (q.get('t')) {
-          const r = await api({ action: 'login', token: q.get('t') });
-          if (!r.ok) problem = r.error;
-        }
         const r = await api();
-        if (r.status === 401) { msg.textContent = (problem ? problem + ' ' : '') + hint; return; }
+        if (r.status === 401) {
+          signedOut(problem);
+          const saved = JSON.parse(localStorage.getItem('oc-pair') || 'null');
+          if (saved) watch(saved);
+          return;
+        }
+        pair.hidden = true;
         if (!r.ok) { msg.textContent = r.error; return; }
         logout.hidden = false;
         msg.textContent = r.posts.length ? '' : 'No posts yet.';
@@ -123,6 +198,17 @@
       } catch {
         msg.textContent = 'Network error. Reload to try again.';
       }
+    }
+
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      if (location.search) history.replaceState(null, '', '/admin');
+      let problem = q.get('e') ? 'The shortcut token does not match POST_SECRET.' : '';
+      if (q.get('t')) {
+        const r = await api({ action: 'login', token: q.get('t') }).catch(() => ({ error: 'Network error.' }));
+        if (!r.ok) problem = r.error;
+      }
+      await load(problem);
     })();
   </script>
 </body>

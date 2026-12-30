@@ -25,7 +25,8 @@ converter/
 ## Managing posts
 
 - Add: share a photo from the iOS Photos app to the **Post To OnlyClauds** shortcut.
-- Delete: run the **OnlyClauds Admin** shortcut, or open `/admin` on a signed-in device.
+- Delete: open `/admin`. To sign in, get a code there and send it as the caption
+  (`login 123456`) through the post shortcut. Nothing is posted.
 
 Posts and their images are stored in Cloudflare KV, not in this repo. Deleted posts cannot be recovered.
 

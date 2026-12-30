@@ -2,7 +2,7 @@
 import { onRequest as login } from './login.js';
 
 export async function onRequest(context) {
-  let path = context.params.path.join('/');
+  let path = (context.params.path || []).join('/');
   try { path = decodeURIComponent(path); } catch {}
   if (path.toLowerCase().replace(/[^a-z]/g, '') === 'login') return login(context);
   return new Response('Unknown address: /api/' + path, {

@@ -1,7 +1,7 @@
 // Receives a photo from the iOS Shortcut, converts it to WebP through the
 // converter Worker (converter/worker.js) and stores the post in KV.
 
-import { hasSecret } from "../../lib/auth.js";
+import { approvePairing, hasSecret, pairingCode } from "../../lib/auth.js";
 import { getPosts, putImage, savePosts } from "../../lib/store.js";
 
 const WEBP_QUALITY = 80;
@@ -52,7 +52,6 @@ export async function onRequestPost({ request, env }) {
 
   try {
     if (!env.POSTS) return fail("the POSTS binding is missing in the Pages project settings.");
-    if (!env.CONVERTER) return fail("the CONVERTER service binding is missing in the Pages project settings.");
 
     let form;
     try {
@@ -60,6 +59,19 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return fail("the request body must be a Form.");
     }
+
+    // A caption like "login 123456" approves an admin sign-in instead of posting.
+    const code = pairingCode(form.get("caption"));
+    if (code) {
+      return reply((await approvePairing(env, code))
+        ? "Approved ✓ Go back to the admin page."
+        : "That sign-in code wasn't found. Get a new one on the admin page.");
+    }
+    if (/^\s*log\s*-?\s*in[\s:#-]*\d[\d\s]*$/i.test(String(form.get("caption") || ""))) {
+      return reply("The sign-in code should have 6 digits. Nothing was posted.");
+    }
+
+    if (!env.CONVERTER) return fail("the CONVERTER service binding is missing in the Pages project settings.");
 
     const file = form.getAll("image").find(v => typeof v !== "string" && v.size > 0);
     if (!file) return fail("no photo received. Set the 'image' field to type File with value Shortcut Input, and start the Shortcut from the Share menu in Photos.");
