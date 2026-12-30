@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OnlyClauds</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>C</text></svg>">
+  <link rel="icon" href="images/avatar.webp">
   <link rel="alternate" type="application/rss+xml" title="OnlyClauds" href="/feed.xml">
 
   <!-- Open Graph -->
@@ -38,7 +38,7 @@
               <img src="images/avatar.webp" alt="Claudiu" id="avatar-img">
             </div>
             <div class="details">
-              <h1>Claudiu <span class="verified">✓</span></h1>
+              <h1>Claudiu <span class="verified">✓</span> <span id="paid-badge" class="paid-badge hidden">Paid</span></h1>
               <p class="handle">@onlyclauds</p>
               <p class="bio">Daily crap and whatever else is going on. No subscription required (yet) :D.</p>
               <div class="stats">
@@ -76,6 +76,15 @@
       </section>
     </main>
   </div>
+
+  <!-- Mobile nav -->
+  <nav class="mobile-nav">
+    <a href="#" class="nav-link active" data-view="home">Home</a>
+    <a href="#" class="nav-link" data-view="about">About</a>
+    <button id="mobile-dark">🌙</button>
+  </nav>
+
+  <button id="back-to-top" class="back-to-top" title="Back to top">↑</button>
 
   <div class="lightbox" id="lightbox">
     <span class="lightbox-close">&times;</span>
