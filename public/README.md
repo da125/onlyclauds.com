@@ -11,6 +11,7 @@ public/
   images/       → photos
 functions/
   feed.xml.js   → RSS feed (Pages Function)
+  api/post.js   → iOS Shortcut photo upload endpoint
 ```
 
 ## How to add a new post
@@ -23,7 +24,6 @@ functions/
   "date": "2026-12-30T20:00:00",
   "caption": "Caption here",
   "image": "images/new-post.webp",
-  "likes": 0,
   "tags": ["iom", "landscape"]
 }
 ```
