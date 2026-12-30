@@ -5,28 +5,31 @@ export async function onRequest() {
   const items = posts.map(post => {
     const ext = post.image.split('.').pop().toLowerCase();
     const mime = ext === 'webp' ? 'image/webp' : ext === 'png' ? 'image/png' : 'image/jpeg';
-    const location = post.location ? ` — 📍 ${post.location}` : '';
-    const desc = `${post.caption}${location}`;
-    return `
-    <item>
-      <title>${escapeXml(post.caption)}</title>
-      <link>https://onlyclauds.com/</link>
-      <guid>https://onlyclauds.com/#${post.date}</guid>
-      <pubDate>${new Date(post.date).toUTCString()}</pubDate>
-      <description><![CDATA[${desc}]]></description>
-      <enclosure url="https://onlyclauds.com/${post.image}" type="${mime}" />
-    </item>`;
+    const location = post.location ? ' — 📍 ' + post.location : '';
+    const desc = post.caption + location;
+    return [
+      '    <item>',
+      '      <title>' + escapeXml(post.caption) + '</title>',
+      '      <link>https://onlyclauds.com/</link>',
+      '      <guid>https://onlyclauds.com/#' + post.date + '</guid>',
+      '      <pubDate>' + new Date(post.date).toUTCString() + '</pubDate>',
+      '      <description><![CDATA[' + desc + ']]></description>',
+      '      <enclosure url="https://onlyclauds.com/' + post.image + '" type="' + mime + '" />',
+      '    </item>'
+    ].join('\n');
   }).join('');
 
-  const xml = `<?xml version="1.0" encoding="UTF-8" ?>
-<rss version="2.0">
-  <channel>
-    <title>OnlyClauds</title>
-    <link>https://onlyclauds.com/</link>
-    <description>Daily crap and whatever else is going on.</description>
-    ${items}
-  </channel>
-</rss>`;
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8" ?>',
+    '<rss version="2.0">',
+    '  <channel>',
+    '    <title>OnlyClauds</title>',
+    '    <link>https://onlyclauds.com/</link>',
+    '    <description>Daily crap and whatever else is going on.</description>',
+    items,
+    '  </channel>',
+    '</rss>'
+  ].join('\n');
 
   return new Response(xml, {
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' }
@@ -34,14 +37,10 @@ export async function onRequest() {
 }
 
 function escapeXml(str) {
-  return str.replace(/[<>&'"]/g, function(c) {
-    switch (c) {
-      case '<': return '<';
-      case '>': return '>';
-      case '&': return '&';
-      case "'": return ''';
-      case '"': return '"';
-      default: return c;
-    }
-  });
+  return str
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/'/g, ''')
+    .replace(/"/g, '"');
 }
