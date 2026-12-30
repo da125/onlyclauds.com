@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OnlyClauds</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <link rel="icon" href="images/avatar.webp">
   <link rel="alternate" type="application/rss+xml" title="OnlyClauds" href="/feed.xml">
 
@@ -54,18 +54,10 @@
         </header>
 
         <div class="search-bar">
-          <input type="text" id="search" placeholder="Search posts...">
-        </div>
-
-        <div class="tags-bar" id="tags-bar"></div>
-
-        <div class="tabs">
-          <button class="tab active" data-tab="posts">Posts</button>
-          <button class="tab" data-tab="photos">Photos</button>
+          <input type="search" id="search" placeholder="Search captions, #tags or places" aria-label="Search posts">
         </div>
 
         <section class="feed" id="posts"></section>
-        <section class="photos-grid hidden" id="photos"></section>
       </div>
 
       <section class="about hidden" id="about-view">
@@ -88,14 +80,14 @@
 
   <div class="lightbox" id="lightbox">
     <span class="lightbox-close">&times;</span>
-    <button class="lightbox-prev">‹</button>
-    <button class="lightbox-next">›</button>
+    <button class="lightbox-prev" aria-label="Previous post">‹</button>
+    <button class="lightbox-next" aria-label="Next post">›</button>
     <div class="lightbox-content">
       <img id="lightbox-img" src="" alt="">
       <p id="lightbox-caption" class="lightbox-caption"></p>
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=2"></script>
 </body>
 </html>

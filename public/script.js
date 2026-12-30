@@ -1,8 +1,9 @@
 let allPosts = [];
-let currentFilter = null;
-let openedFromAvatar = false;
 let reactionCounts = {};
-let allImages = [];
+// Only post images go in here; the avatar is shown separately.
+let postImages = [];
+let currentIndex = -1; // -1 when the avatar is open
+const searchInput = document.getElementById('search');
 
 const tipRejections = [
   "Nope. Still free.",
@@ -50,9 +51,8 @@ async function loadPosts() {
     allPosts = [];
     reactionCounts = {};
   }
-  renderPosts(allPosts);
-  renderTags();
-  initAfterPosts();
+  applySearch();
+  updateStats();
   updateLastUpdated();
   checkPaidBadge();
 }
@@ -94,7 +94,7 @@ function renderPosts(posts) {
   const feed = document.getElementById('posts');
   feed.innerHTML = '';
   if (posts.length === 0) {
-    feed.innerHTML = '<div class="empty-state">Nothing here. Try a different search or tag.</div>';
+    feed.innerHTML = '<div class="empty-state">Nothing here. Try a different search.</div>';
     return;
   }
   posts.forEach((post) => {
@@ -145,30 +145,24 @@ function renderPosts(posts) {
   });
 }
 
-function renderTags() {
-  const allTags = [...new Set(allPosts.flatMap(p => p.tags || []))];
-  const bar = document.getElementById('tags-bar');
-  bar.innerHTML = allTags.map(t => `<button class="tag-filter" data-tag="${t}">#${t}</button>`).join('');
+function matchesSearch(post, query) {
+  const tags = (post.tags || []).map(t => t.toLowerCase());
+  const text = [post.caption, post.location || '', ...tags].join(' ').toLowerCase();
+  return query.split(/\s+/).every(term => {
+    if (term.startsWith('#')) return tags.some(t => t.startsWith(term.slice(1)));
+    return text.includes(term);
+  });
 }
 
-function initAfterPosts() {
-  allImages = [];
-  document.querySelectorAll('#posts .post > img').forEach(img => {
-    allImages.push({ src: img.src, alt: img.alt });
-  });
+function applySearch() {
+  const query = searchInput.value.trim().toLowerCase();
+  const posts = query ? allPosts.filter(p => matchesSearch(p, query)) : allPosts;
+  renderPosts(posts);
+  postImages = posts.map(p => ({ src: p.image, alt: p.caption }));
+}
 
-  const photosSection = document.getElementById('photos');
-  photosSection.innerHTML = '';
-  allImages.forEach((imgData, index) => {
-    const img = document.createElement('img');
-    img.src = imgData.src;
-    img.alt = imgData.alt;
-    img.loading = 'lazy';
-    img.dataset.index = index;
-    photosSection.appendChild(img);
-  });
-
-  const postCount = document.querySelectorAll('.post').length;
+function updateStats() {
+  const postCount = allPosts.length;
   const stats = document.querySelector('.stats');
   if (stats) {
     stats.innerHTML = `
@@ -233,18 +227,12 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Tags / filters
-  const tagEl = e.target.closest('.tag, .tag-filter');
+  // Tapping a tag searches for it; tapping it again clears the search.
+  const tagEl = e.target.closest('.tag');
   if (tagEl) {
-    const tag = tagEl.dataset.tag;
-    if (currentFilter === tag) {
-      currentFilter = null;
-      renderPosts(allPosts);
-    } else {
-      currentFilter = tag;
-      renderPosts(allPosts.filter(p => (p.tags || []).includes(tag)));
-    }
-    initAfterPosts();
+    const term = '#' + tagEl.dataset.tag;
+    searchInput.value = searchInput.value.trim().toLowerCase() === term.toLowerCase() ? '' : term;
+    applySearch();
     return;
   }
 
@@ -252,83 +240,72 @@ document.addEventListener('click', async (e) => {
   const postImg = e.target.closest('#posts .post > img');
   if (postImg) {
     const imgs = [...document.querySelectorAll('#posts .post > img')];
-    const index = imgs.indexOf(postImg);
-    openLightbox(index);
-    return;
-  }
-
-  // Photos grid images
-  const photoImg = e.target.closest('#photos img');
-  if (photoImg) {
-    openLightbox(parseInt(photoImg.dataset.index, 10));
-    return;
+    openLightbox(imgs.indexOf(postImg));
   }
 });
 
-// Lightbox helpers (stable)
-function openLightbox(index) {
-  openedFromAvatar = false;
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightbox-img');
-  const lightboxCaption = document.getElementById('lightbox-caption');
-  const img = allImages[index];
-  if (!img) return;
+// Lightbox
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCaption = document.getElementById('lightbox-caption');
 
-  lightboxImg.src = img.src;
-  lightboxImg.alt = img.alt || '';
-  lightboxCaption.textContent = img.alt || '';
+function showInLightbox(src, caption, canNavigate) {
+  lightboxImg.src = src;
+  lightboxImg.alt = caption || '';
+  lightboxCaption.textContent = caption || '';
+  lightbox.classList.toggle('single', !canNavigate);
   lightbox.classList.add('active');
+}
 
-  const showArrows = !document.getElementById('photos').classList.contains('hidden');
-  document.querySelector('.lightbox-prev').style.display = showArrows ? '' : 'none';
-  document.querySelector('.lightbox-next').style.display = showArrows ? '' : 'none';
+function openLightbox(index) {
+  const img = postImages[index];
+  if (!img) return;
+  currentIndex = index;
+  showInLightbox(img.src, img.alt, postImages.length > 1);
+}
 
-  lightbox.dataset.currentIndex = index;
+function openAvatar() {
+  currentIndex = -1;
+  showInLightbox('images/avatar.webp', 'Claudiu', false);
 }
 
 function closeLightbox() {
-  openedFromAvatar = false;
-  document.getElementById('lightbox').classList.remove('active');
+  currentIndex = -1;
+  lightbox.classList.remove('active');
 }
 
-function showNext() {
-  if (document.getElementById('photos').classList.contains('hidden') || openedFromAvatar) return;
-  const lightbox = document.getElementById('lightbox');
-  let idx = parseInt(lightbox.dataset.currentIndex || '0', 10);
-  idx = (idx + 1) % allImages.length;
-  openLightbox(idx);
+function stepLightbox(step) {
+  if (currentIndex < 0 || postImages.length < 2) return;
+  openLightbox((currentIndex + step + postImages.length) % postImages.length);
 }
 
-function showPrev() {
-  if (document.getElementById('photos').classList.contains('hidden') || openedFromAvatar) return;
-  const lightbox = document.getElementById('lightbox');
-  let idx = parseInt(lightbox.dataset.currentIndex || '0', 10);
-  idx = (idx - 1 + allImages.length) % allImages.length;
-  openLightbox(idx);
-}
-
-// Lightbox controls (attached once)
-document.getElementById('lightbox').addEventListener('click', (e) => {
-  if (e.target.id === 'lightbox') closeLightbox();
+lightbox.addEventListener('click', (e) => {
+  if (e.target === lightbox) closeLightbox();
 });
 document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
-document.querySelector('.lightbox-prev').addEventListener('click', (e) => { e.stopPropagation(); showPrev(); });
-document.querySelector('.lightbox-next').addEventListener('click', (e) => { e.stopPropagation(); showNext(); });
+document.querySelector('.lightbox-prev').addEventListener('click', () => stepLightbox(-1));
+document.querySelector('.lightbox-next').addEventListener('click', () => stepLightbox(1));
 
 document.addEventListener('keydown', (e) => {
-  const lightbox = document.getElementById('lightbox');
   if (!lightbox.classList.contains('active')) return;
   if (e.key === 'Escape') closeLightbox();
-  else if (!openedFromAvatar && e.key === 'ArrowRight') { e.preventDefault(); showNext(); }
-  else if (!openedFromAvatar && e.key === 'ArrowLeft') { e.preventDefault(); showPrev(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
 });
 
-document.getElementById('search').addEventListener('input', (e) => {
-  const q = e.target.value.toLowerCase();
-  const filtered = allPosts.filter(p => p.caption.toLowerCase().includes(q));
-  renderPosts(filtered);
-  initAfterPosts();
+let touchStart = null;
+lightbox.addEventListener('touchstart', (e) => {
+  touchStart = e.touches.length === 1 ? e.touches[0] : null;
+}, { passive: true });
+lightbox.addEventListener('touchend', (e) => {
+  if (!touchStart) return;
+  const dx = e.changedTouches[0].clientX - touchStart.clientX;
+  const dy = e.changedTouches[0].clientY - touchStart.clientY;
+  touchStart = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepLightbox(dx < 0 ? 1 : -1);
 });
+
+searchInput.addEventListener('input', applySearch);
 
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
@@ -376,16 +353,6 @@ document.querySelectorAll('.nav-link').forEach(link => {
   });
 });
 
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('posts').classList.add('hidden');
-    document.getElementById('photos').classList.add('hidden');
-    document.getElementById(tab.dataset.tab).classList.remove('hidden');
-  });
-});
-
 document.querySelector('.subscribe').addEventListener('click', (e) => {
   const btn = e.currentTarget;
   btn.classList.add('unlocking');
@@ -403,21 +370,6 @@ document.querySelector('.subscribe').addEventListener('click', (e) => {
   alert("You're subscribed.\nIt's free. Welcome to OnlyClauds.");
 });
 
-document.getElementById('avatar-img').addEventListener('click', () => {
-  openLightboxFromSrc('images/avatar.webp', 'Claudiu');
-});
-
-function openLightboxFromSrc(src, alt) {
-  openedFromAvatar = true;
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightbox-img');
-  const lightboxCaption = document.getElementById('lightbox-caption');
-  lightboxImg.src = src;
-  lightboxImg.alt = alt || '';
-  lightboxCaption.textContent = alt || '';
-  lightbox.classList.add('active');
-  document.querySelector('.lightbox-prev').style.display = 'none';
-  document.querySelector('.lightbox-next').style.display = 'none';
-}
+document.getElementById('avatar-img').addEventListener('click', openAvatar);
 
 loadPosts();
