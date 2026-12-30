@@ -34,7 +34,14 @@ export async function onRequest() {
 }
 
 function escapeXml(str) {
-  return str.replace(/[<>&'"]/g, c => ({
-    '<': '<', '>': '>', '&': '&', "'": ''', '"': '"'
-  }[c]));
+  return str.replace(/[<>&'"]/g, function(c) {
+    switch (c) {
+      case '<': return '<';
+      case '>': return '>';
+      case '&': return '&';
+      case "'": return ''';
+      case '"': return '"';
+      default: return c;
+    }
+  });
 }
