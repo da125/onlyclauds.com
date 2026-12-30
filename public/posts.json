@@ -6,17 +6,31 @@
     "tags": ["christmas", "portrait"]
   },
   {
-    "date": "2026-12-28T18:30:00",
-    "caption": "Proof that I actually leave the house. Barely.",
-    "image": "images/douglas_bay.webp",
-    "location": "Douglas, Isle of Man",
-    "tags": ["iom", "landscape"]
+    "date": "2026-12-29T19:00:00",
+    "caption": "Strolling through the animals.",
+    "image": "images/post1.webp",
+    "tags": ["animals", "walk"],
+    "location": "Prague Zoo"
   },
   {
-    "date": "2026-12-25T14:15:00",
-    "caption": "This is the content you paid $0 for. Enjoy responsibly.",
-    "image": "images/santon_burn.webp",
-    "location": "Santon, Isle of Man",
-    "tags": ["iom", "landscape"]
+    "date": "2026-12-28T18:00:00",
+    "caption": "Out and about on the IOM❤️",
+    "image": "images/post2.webp",
+    "tags": ["iom", "landscape"],
+    "location": "Isle of Man"
+  },
+  {
+    "date": "2026-12-26T12:00:00",
+    "caption": "Playing James Bond.",
+    "image": "images/post3.webp",
+    "tags": ["car", "mustang"],
+    "location": "Glen Etive Road, Scotland"
+  },
+  {
+    "date": "2026-12-24T15:00:00",
+    "caption": "Oh so lonely...",
+    "image": "images/post4.webp",
+    "tags": ["beach", "lonely"],
+    "location": "Sandwood Bay, Scotland"
   }
 ]
