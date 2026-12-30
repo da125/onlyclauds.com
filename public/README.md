@@ -15,15 +15,16 @@ functions/
 
 ## How to add a new post
 
-1. Add a photo to `images/` (e.g. `images/new-post.jpg`).
+1. Add webp version of a photo to `images/` (`cwebp -q 80 -resize 1600 0 ~/big-photo.jpg -o images/new-post.webp`).
 2. Add an entry at the top of `public/posts.json`:
 
 ```json
 {
   "date": "2026-12-30T20:00:00",
-  "caption": "Your caption here",
-  "image": "images/new-post.jpg",
+  "caption": "Caption here",
+  "image": "images/new-post.webp",
   "likes": 0
+  "tags": ["iom", "landscape"]
 }
 ```
 
