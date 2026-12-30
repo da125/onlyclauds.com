@@ -109,7 +109,8 @@ export async function onRequestPost({ request, env }) {
 
     await putImage(env, post.image, webp);
     await savePosts(env, [post, ...posts]);
-    return reply("Posted ✓");
+    // Empty on success, so the Shortcut shows no message.
+    return reply("");
   } catch (err) {
     return fail(err.message);
   }
