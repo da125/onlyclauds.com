@@ -58,7 +58,13 @@ body.dark .dark-toggle, body.dark .tip-jar { background: #2a2a2a; color: #eee; }
   object-fit: cover;
   border-radius: 50%;
 }
-.avatar.small { width: 40px; height: 40px; font-size: 16px; border: none; margin: 0; margin-right: 10px; }
+.avatar.small {
+  width: 40px; height: 40px; font-size: 16px; border: none; margin: 0; margin-right: 10px;
+  background: none; overflow: hidden;
+}
+.avatar.small img {
+  width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;
+}
 .details h1 { font-size: 24px; display: flex; align-items: center; gap: 6px; }
 .verified { color: #00aff0; font-size: 16px; }
 .handle { color: #888; margin-bottom: 8px; }
