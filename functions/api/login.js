@@ -1,7 +1,7 @@
 // Called by the admin Shortcut. Returns a short-lived sign-in link.
 import { LOGIN_TTL, hasSecret, makeToken } from '../../lib/auth.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequest({ request, env }) {
   const { origin } = new URL(request.url);
   const link = (await hasSecret(request, env))
     ? `${origin}/admin?t=${await makeToken(env, 'login', LOGIN_TTL)}`
