@@ -5,13 +5,15 @@ export async function onRequest() {
   const items = posts.map(post => {
     const ext = post.image.split('.').pop().toLowerCase();
     const mime = ext === 'webp' ? 'image/webp' : ext === 'png' ? 'image/png' : 'image/jpeg';
+    const location = post.location ? ` — 📍 ${post.location}` : '';
+    const desc = `${post.caption}${location}`;
     return `
     <item>
       <title>${escapeXml(post.caption)}</title>
       <link>https://onlyclauds.com/</link>
       <guid>https://onlyclauds.com/#${post.date}</guid>
       <pubDate>${new Date(post.date).toUTCString()}</pubDate>
-      <description><![CDATA[${post.caption}]]></description>
+      <description><![CDATA[${desc}]]></description>
       <enclosure url="https://onlyclauds.com/${post.image}" type="${mime}" />
     </item>`;
   }).join('');
@@ -33,6 +35,6 @@ export async function onRequest() {
 
 function escapeXml(str) {
   return str.replace(/[<>&'"]/g, c => ({
-    '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'
+    '<': '<', '>': '>', '&': '&', "'": ''', '"': '"'
   }[c]));
 }
