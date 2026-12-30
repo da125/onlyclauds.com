@@ -7,6 +7,7 @@ async function loadPosts() {
   renderPosts(allPosts);
   renderTags();
   initAfterPosts();
+  updateLastUpdated();
 }
 
 function timeAgo(dateStr) {
@@ -24,13 +25,21 @@ function timeAgo(dateStr) {
   return then.toLocaleDateString();
 }
 
+function updateLastUpdated() {
+  if (allPosts.length === 0) return;
+  const latest = allPosts.reduce((a, b) => new Date(a.date) > new Date(b.date) ? a : b);
+  const el = document.getElementById('last-updated');
+  if (el) el.textContent = 'Last updated ' + timeAgo(latest.date);
+}
+
 function renderPosts(posts) {
   const feed = document.getElementById('posts');
   feed.innerHTML = '';
-  posts.forEach(post => {
+  posts.forEach((post, idx) => {
     const article = document.createElement('article');
     article.className = 'post';
     const tagsHtml = (post.tags || []).map(t => `<span class="tag" data-tag="${t}">#${t}</span>`).join(' ');
+    const locationHtml = post.location ? `<span class="location">📍 ${post.location}</span>` : '';
     article.innerHTML = `
       <div class="post-header">
         <div class="avatar small">C</div>
@@ -41,9 +50,15 @@ function renderPosts(posts) {
       </div>
       <p class="caption">${post.caption}</p>
       <img src="${post.image}" alt="${post.caption}" loading="lazy">
-      <div class="post-tags">${tagsHtml}</div>
+      <div class="post-meta">
+        <div class="post-tags">${tagsHtml}</div>
+        ${locationHtml}
+      </div>
       <div class="actions">
-        <button>❤️ ${post.likes || 0}</button>
+        <button class="react" data-emoji="❤️" data-post="${idx}">❤️</button>
+        <button class="react" data-emoji="🔥" data-post="${idx}">🔥</button>
+        <button class="react" data-emoji="😂" data-post="${idx}">😂</button>
+        <button class="react" data-emoji="🚗" data-post="${idx}">🚗</button>
         <button class="share">🔗</button>
       </div>
     `;
@@ -95,8 +110,6 @@ function initAfterPosts() {
     lightboxImg.alt = img.alt || '';
     lightboxCaption.textContent = img.alt || '';
     lightbox.classList.add('active');
-
-    // Only show arrows on the Photos tab
     const showArrows = isPhotosTabActive();
     document.querySelector('.lightbox-prev').style.display = showArrows ? '' : 'none';
     document.querySelector('.lightbox-next').style.display = showArrows ? '' : 'none';
@@ -151,15 +164,17 @@ function initAfterPosts() {
   const savedSubs = parseInt(localStorage.getItem(subKey)) || 0;
   document.getElementById('sub-count').textContent = savedSubs;
 
-  document.querySelectorAll('.actions button').forEach((btn, index) => {
-    if (!btn.textContent.includes('❤️')) return;
-    const key = 'like-' + index;
-    let count = parseInt(localStorage.getItem(key)) || parseInt(btn.textContent.match(/\d+/)?.[0] || 0);
-    btn.textContent = `❤️ ${count}`;
+  // Reactions
+  document.querySelectorAll('.react').forEach(btn => {
+    const emoji = btn.dataset.emoji;
+    const postIdx = btn.dataset.post;
+    const key = `react-${postIdx}-${emoji}`;
+    let count = parseInt(localStorage.getItem(key)) || 0;
+    if (count > 0) btn.textContent = `${emoji} ${count}`;
     btn.addEventListener('click', () => {
       count++;
       localStorage.setItem(key, count);
-      btn.textContent = `❤️ ${count}`;
+      btn.textContent = `${emoji} ${count}`;
     });
   });
 
@@ -199,6 +214,14 @@ document.getElementById('search').addEventListener('input', (e) => {
   const filtered = allPosts.filter(p => p.caption.toLowerCase().includes(q));
   renderPosts(filtered);
   initAfterPosts();
+});
+
+// Keyboard shortcut: / focuses search
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    document.getElementById('search').focus();
+  }
 });
 
 const darkToggle = document.getElementById('dark-toggle');

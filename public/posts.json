@@ -11,27 +11,31 @@
     "caption": "Strolling through the animals.",
     "image": "images/post1.webp",
     "likes": 24,
-    "tags": ["animals", "walk"]
+    "tags": ["animals", "walk"],
+    "location": "Prague Zoo"
   },
   {
     "date": "2026-12-28T18:00:00",
     "caption": "Out and about on the IOM❤️",
     "image": "images/post2.webp",
     "likes": 41,
-    "tags": ["iom", "landscape"]
+    "tags": ["iom", "landscape"],
+    "location": "Isle of Man"
   },
   {
     "date": "2026-12-26T12:00:00",
     "caption": "Playing James Bond.",
     "image": "images/post3.webp",
     "likes": 8,
-    "tags": ["car", "mustang"]
+    "tags": ["car", "mustang"],
+    "location": "Glen Etive Road, Scotland"
   },
   {
     "date": "2026-12-24T15:00:00",
     "caption": "Oh so lonely...",
     "image": "images/post4.webp",
     "likes": 19,
-    "tags": ["beach", "lonely"]
+    "tags": ["beach", "lonely"],
+    "location": "Sandwood Bay, Scotland"
   }
 ]

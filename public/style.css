@@ -39,7 +39,11 @@ body.dark .dark-toggle, body.dark .tip-jar { background: #2a2a2a; color: #eee; }
 .main { flex: 1; max-width: 680px; margin: 0 auto; padding-bottom: 40px; }
 
 .profile { position: relative; margin-bottom: 16px; background: #fff; }
-.cover { height: 180px; background: linear-gradient(135deg, #00aff0 0%, #0088cc 50%, #0066aa 100%); border-radius: 0 0 12px 12px; }
+.cover {
+  height: 180px;
+  background: url('images/cover.webp') center/cover no-repeat;
+  border-radius: 0 0 12px 12px;
+}
 .profile-info { padding: 0 20px 20px; margin-top: -50px; position: relative; }
 .avatar {
   width: 100px; height: 100px; border-radius: 50%;
@@ -60,6 +64,9 @@ body.dark .dark-toggle, body.dark .tip-jar { background: #2a2a2a; color: #eee; }
 }
 .subscribe:hover { background: #0095cc; }
 .disclaimer { font-size: 12px; color: #999; margin-top: 6px; }
+.last-updated { font-size: 12px; color: #999; margin-top: 8px; }
+.post-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.location { font-size: 13px; color: #888; }
 
 .search-bar { padding: 0 20px 12px; }
 .search-bar input {

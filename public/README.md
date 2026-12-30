@@ -23,7 +23,7 @@ functions/
   "date": "2026-12-30T20:00:00",
   "caption": "Caption here",
   "image": "images/new-post.webp",
-  "likes": 0
+  "likes": 0,
   "tags": ["iom", "landscape"]
 }
 ```
