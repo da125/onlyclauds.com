@@ -12,7 +12,29 @@ const tipRejections = [
   "Subscribe for free instead."
 ];
 
+function showSkeletons() {
+  const feed = document.getElementById('posts');
+  feed.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const sk = document.createElement('div');
+    sk.className = 'skeleton';
+    sk.innerHTML = `
+      <div class="skeleton-header">
+        <div class="skeleton-avatar"></div>
+        <div class="skeleton-lines">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      </div>
+      <div class="skeleton-img"></div>
+      <div class="skeleton-line"></div>
+    `;
+    feed.appendChild(sk);
+  }
+}
+
 async function loadPosts() {
+  showSkeletons();
   const res = await fetch('posts.json');
   allPosts = await res.json();
   renderPosts(allPosts);
@@ -72,7 +94,7 @@ function renderPosts(posts) {
         </div>
       </div>
       <p class="caption">${post.caption}</p>
-      <img src="${post.image}" alt="${post.caption}" loading="lazy">
+      <img src="${post.image}" alt="${post.caption}" loading="lazy" class="loading">
       <div class="post-meta">
         <div class="post-tags">${tagsHtml}</div>
         ${locationHtml}
@@ -91,6 +113,15 @@ function renderPosts(posts) {
   document.querySelectorAll('.time').forEach(el => {
     const date = el.dataset.date;
     if (date) el.textContent = timeAgo(date);
+  });
+
+  // Blur-up: remove loading class when image loads
+  document.querySelectorAll('#posts .post > img').forEach(img => {
+    if (img.complete) {
+      img.classList.remove('loading');
+    } else {
+      img.addEventListener('load', () => img.classList.remove('loading'));
+    }
   });
 }
 
