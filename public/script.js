@@ -95,6 +95,11 @@ function initAfterPosts() {
     lightboxImg.alt = img.alt || '';
     lightboxCaption.textContent = img.alt || '';
     lightbox.classList.add('active');
+
+    // Only show arrows on the Photos tab
+    const showArrows = isPhotosTabActive();
+    document.querySelector('.lightbox-prev').style.display = showArrows ? '' : 'none';
+    document.querySelector('.lightbox-next').style.display = showArrows ? '' : 'none';
   }
 
   function closeLightbox() {
