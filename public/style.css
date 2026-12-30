@@ -14,6 +14,7 @@ body.dark .sidebar nav a { color: #aaa; }
 body.dark .sidebar nav a.active, body.dark .sidebar nav a:hover { background: #2a2a2a; color: #00aff0; }
 body.dark .actions button { background: #2a2a2a; color: #ccc; }
 body.dark .search-bar input { background: #2a2a2a; color: #eee; border-color: #444; }
+body.dark .tag, body.dark .tag-filter { background: #1a3a4a; color: #7dd3fc; }
 
 .app { display: flex; max-width: 1200px; margin: 0 auto; min-height: 100vh; }
 
