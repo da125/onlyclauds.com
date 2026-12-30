@@ -79,7 +79,7 @@ function renderTags() {
 
 function initAfterPosts() {
   const allImages = [];
-  document.querySelectorAll('#posts img').forEach(img => {
+  document.querySelectorAll('#posts .post > img').forEach(img => {
     allImages.push({ src: img.src, alt: img.alt });
   });
 
@@ -131,7 +131,7 @@ function initAfterPosts() {
     openLightbox(currentIndex);
   }
 
-  document.querySelectorAll('#posts img').forEach((img, index) => {
+  document.querySelectorAll('#posts .post > img').forEach((img, index) => {
     img.addEventListener('click', () => openLightbox(index));
   });
 
