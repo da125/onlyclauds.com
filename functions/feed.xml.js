@@ -4,11 +4,15 @@ export async function onRequest({ env }) {
   const posts = await getPosts(env);
 
   const items = posts.map(post => {
-    const img = postImages(post)[0];
-    const ext = img.split(".").pop().toLowerCase();
+    const imgs = postImages(post);
+    const first = imgs[0];
+    const ext = first.split(".").pop().toLowerCase();
     const mime = ext === "webp" ? "image/webp" : ext === "png" ? "image/png" : "image/jpeg";
     const location = post.location ? " \u2014 \ud83d\udccd " + post.location : "";
-    const desc = post.caption + location;
+    const htmlImgs = imgs.map(src =>
+      '<p><img src="https://onlyclauds.com/' + src + '" alt=""></p>'
+    ).join("");
+    const desc = post.caption + location + htmlImgs;
     return [
       "    <item>",
       "      <title>" + escapeXml(post.caption) + "</title>",
@@ -16,7 +20,7 @@ export async function onRequest({ env }) {
       "      <guid>https://onlyclauds.com/#" + post.date + "</guid>",
       "      <pubDate>" + new Date(post.date).toUTCString() + "</pubDate>",
       "      <description><![CDATA[" + desc + "]]></description>",
-      "      <enclosure url=\"https://onlyclauds.com/" + img + "\" type=\"" + mime + "\" />",
+      "      <enclosure url=\"https://onlyclauds.com/" + first + "\" type=\"" + mime + "\" />",
       "    </item>"
     ].join("\n");
   }).join("");
