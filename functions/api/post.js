@@ -66,7 +66,18 @@ export async function onRequestPost({ request, env }) {
       caption = body.caption;
       tagsRaw = body.tags;
       location = body.location;
-      const list = Array.isArray(body.images) ? body.images : [];
+      // Shortcuts JSON "List" is awkward for a variable, so also accept a
+      // Text field whose value is Repeat Results (joined base64 strings).
+      let list = body.images;
+      if (typeof list === "string") {
+        const trimmed = list.trim();
+        if (trimmed.startsWith("[")) {
+          try { list = JSON.parse(trimmed); } catch { list = [trimmed]; }
+        } else {
+          list = trimmed.split(/\s+/).filter(Boolean);
+        }
+      }
+      if (!Array.isArray(list)) list = [];
       if (!list.length) return fail("no photos in the JSON. Put the base64 list under 'images'.");
       if (list.length > 10) return fail("a post can have at most 10 photos.");
 
