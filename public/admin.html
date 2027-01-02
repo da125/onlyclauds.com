@@ -86,12 +86,14 @@
     function row(post) {
       const card = el('article');
       const img = el('img');
-      img.src = '/' + post.image;
+      const imgs = post.images && post.images.length ? post.images : (post.image ? [post.image] : []);
+      img.src = '/' + (imgs[0] || '');
       img.alt = '';
       img.loading = 'lazy';
       const info = el('div', 'info');
       const when = new Date(post.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-      info.append(el('p', 'cap', post.caption), el('p', 'meta', [when, post.location].filter(Boolean).join(' · ')));
+      const count = (post.images && post.images.length > 1) ? ` · ${post.images.length} photos` : '';
+      info.append(el('p', 'cap', post.caption), el('p', 'meta', [when + count, post.location].filter(Boolean).join(' · ')));
       const btns = el('div', 'btns');
 
       const idle = () => {

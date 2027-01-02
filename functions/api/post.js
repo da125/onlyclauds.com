@@ -73,9 +73,10 @@ export async function onRequestPost({ request, env }) {
 
     if (!env.CONVERTER) return fail("the CONVERTER service binding is missing in the Pages project settings.");
 
-    const file = form.getAll("image").find(v => typeof v !== "string" && v.size > 0);
-    if (!file) return fail("no photo received. Set the 'image' field to type File with value Shortcut Input, and start the Shortcut from the Share menu in Photos.");
-    if (file.size > MAX_BYTES) return fail("the photo is larger than 20 MB.");
+    const files = form.getAll("image").filter(v => typeof v !== "string" && v.size > 0);
+    if (!files.length) return fail("no photo received. Set the 'image' field to type File with value Shortcut Input, and start the Shortcut from the Share menu in Photos.");
+    if (files.length > 10) return fail("a post can have at most 10 photos.");
+    if (files.some(f => f.size > MAX_BYTES)) return fail("one of the photos is larger than 20 MB.");
 
     const caption = clean(form.get("caption"), 1000);
     const tagsRaw = clean(form.get("tags"), 300);
@@ -86,28 +87,36 @@ export async function onRequestPost({ request, env }) {
       return fail("a form field contains typed text instead of a variable. Replace it with the 'Provided Input' variable from the matching Ask for Input action.");
     }
 
-    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-    if (!detectImage(head)) return fail("unsupported image format. Use a HEIC, JPEG, PNG or WebP photo.");
-
     const tags = [...new Set(
       tagsRaw.split(",").map(t => t.replace(/[\[\]\\]/g, "").trim().replace(/^#+/, "").trim().toLowerCase()).filter(Boolean)
     )].slice(0, 10);
 
-    const converted = await env.CONVERTER.fetch(
-      `https://converter.internal/?width=${MAX_WIDTH}&quality=${WEBP_QUALITY}`,
-      { method: "POST", body: await file.arrayBuffer() }
-    );
-    if (!converted.ok) return fail("image conversion failed. " + (await converted.text()).slice(0, 200));
-    const webp = new Uint8Array(await converted.arrayBuffer());
-    if (detectImage(webp) !== "webp") return fail("the converter Worker did not return a WebP image. Check that its code was pasted and deployed.");
-
     const posts = await getPosts(env);
     const date = localTimestamp();
     if (posts.some(p => p.date === date)) return fail("a post with the same timestamp already exists. Try again.");
-    const post = { date, caption, image: `images/post_${date.replace(/:/g, "-")}.webp`, tags };
+
+    const images = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (!detectImage(head)) return fail("unsupported image format. Use HEIC, JPEG, PNG or WebP photos.");
+
+      const converted = await env.CONVERTER.fetch(
+        `https://converter.internal/?width=${MAX_WIDTH}&quality=${WEBP_QUALITY}`,
+        { method: "POST", body: await file.arrayBuffer() }
+      );
+      if (!converted.ok) return fail("image conversion failed. " + (await converted.text()).slice(0, 200));
+      const webp = new Uint8Array(await converted.arrayBuffer());
+      if (detectImage(webp) !== "webp") return fail("the converter Worker did not return a WebP image. Check that its code was pasted and deployed.");
+
+      const path = `images/post_${date.replace(/:/g, "-")}_${i + 1}.webp`;
+      await putImage(env, path, webp);
+      images.push(path);
+    }
+
+    const post = { date, caption, images, image: images[0], tags };
     if (location) post.location = location;
 
-    await putImage(env, post.image, webp);
     await savePosts(env, [post, ...posts]);
     // Empty on success, so the Shortcut shows no message.
     return reply("");

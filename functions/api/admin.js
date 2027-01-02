@@ -1,5 +1,5 @@
 import { claimPairing, startPairing, LOGIN_TTL, SESSION_TTL, checkToken, isAdmin, makeToken, sessionCookie } from '../../lib/auth.js';
-import { deleteImage, getPosts, getReactions, saveReactions, savePosts } from '../../lib/store.js';
+import { deleteImage, getPosts, getReactions, postImages, saveReactions, savePosts } from '../../lib/store.js';
 
 const json = (data, status = 200, headers = {}) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
@@ -50,7 +50,7 @@ export async function onRequestPost({ request, env }) {
     if (!post) return json({ error: 'Post not found' }, 404);
 
     await savePosts(env, posts.filter(p => p !== post));
-    await deleteImage(env, post.image);
+    await Promise.all(postImages(post).map(img => deleteImage(env, img)));
 
     const counts = await getReactions(env);
     const keys = Object.keys(counts).filter(k => k.startsWith(post.date + ':'));

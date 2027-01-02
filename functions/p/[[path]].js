@@ -1,4 +1,4 @@
-import { getPosts } from '../../lib/store.js';
+import { getPosts, postImages } from '../../lib/store.js';
 
 export async function onRequest({ env, params }) {
   const date = params.path?.[0];
@@ -13,7 +13,7 @@ export async function onRequest({ env, params }) {
     return Response.redirect('https://onlyclauds.com/', 302);
   }
 
-  const imageUrl = `https://onlyclauds.com/${post.image}`;
+  const imageUrl = `https://onlyclauds.com/${postImages(post)[0]}`;
   const title = post.caption;
   const description = post.location ? `${post.caption} — 📍 ${post.location}` : post.caption;
 

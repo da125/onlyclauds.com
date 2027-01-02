@@ -1,10 +1,11 @@
-import { getPosts } from "../lib/store.js";
+import { getPosts, postImages } from "../lib/store.js";
 
 export async function onRequest({ env }) {
   const posts = await getPosts(env);
 
   const items = posts.map(post => {
-    const ext = post.image.split(".").pop().toLowerCase();
+    const img = postImages(post)[0];
+    const ext = img.split(".").pop().toLowerCase();
     const mime = ext === "webp" ? "image/webp" : ext === "png" ? "image/png" : "image/jpeg";
     const location = post.location ? " \u2014 \ud83d\udccd " + post.location : "";
     const desc = post.caption + location;
@@ -15,7 +16,7 @@ export async function onRequest({ env }) {
       "      <guid>https://onlyclauds.com/#" + post.date + "</guid>",
       "      <pubDate>" + new Date(post.date).toUTCString() + "</pubDate>",
       "      <description><![CDATA[" + desc + "]]></description>",
-      "      <enclosure url=\"https://onlyclauds.com/" + post.image + "\" type=\"" + mime + "\" />",
+      "      <enclosure url=\"https://onlyclauds.com/" + img + "\" type=\"" + mime + "\" />",
       "    </item>"
     ].join("\n");
   }).join("");

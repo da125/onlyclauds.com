@@ -5,6 +5,14 @@ let postImages = [];
 let currentIndex = -1; // -1 when the avatar is open
 const searchInput = document.getElementById('search');
 
+function imagesOf(post) {
+  if (Array.isArray(post.images) && post.images.length) return post.images;
+  if (post.image) return [post.image];
+  return [];
+}
+
+
+
 const tipRejections = [
   "Nope. Still free.",
   "Nice try. It's free.",
@@ -109,6 +117,19 @@ function renderPosts(posts) {
       return `<button class="react" data-emoji="${emoji}" data-date="${post.date}">${emoji}${count > 0 ? ' ' + count : ''}</button>`;
     }).join('');
 
+    const imgs = imagesOf(post);
+    let mediaHtml;
+    if (imgs.length <= 1) {
+      mediaHtml = `<img src="${imgs[0] || ''}" alt="${post.caption}" loading="lazy" class="loading">`;
+    } else {
+      mediaHtml = `<div class="carousel" data-index="0" data-count="${imgs.length}">
+        <div class="carousel-track">
+          ${imgs.map((src, i) => `<img src="${src}" alt="${post.caption}" loading="${i === 0 ? 'eager' : 'lazy'}" class="loading" data-i="${i}">`).join('')}
+        </div>
+        <div class="carousel-dots">${imgs.map((_, i) => `<span class="${i === 0 ? 'active' : ''}"></span>`).join('')}</div>
+      </div>`;
+    }
+
     article.innerHTML = `
       <div class="post-header">
         <div class="avatar small"><img src="images/avatar.webp" alt=""></div>
@@ -118,7 +139,7 @@ function renderPosts(posts) {
         </div>
       </div>
       <p class="caption">${post.caption}</p>
-      <img src="${post.image}" alt="${post.caption}" loading="lazy" class="loading">
+${mediaHtml}
       <div class="post-meta">
         <div class="post-tags">${tagsHtml}</div>
         ${locationHtml}
@@ -136,7 +157,7 @@ function renderPosts(posts) {
     if (date) el.textContent = timeAgo(date);
   });
 
-  document.querySelectorAll('#posts .post > img').forEach(img => {
+  document.querySelectorAll('#posts .post > img, #posts .carousel img').forEach(img => {
     if (img.complete) {
       img.classList.remove('loading');
     } else {
@@ -158,7 +179,7 @@ function applySearch() {
   const query = searchInput.value.trim().toLowerCase();
   const posts = query ? allPosts.filter(p => matchesSearch(p, query)) : allPosts;
   renderPosts(posts);
-  postImages = posts.map(p => ({ src: p.image, alt: p.caption }));
+  postImages = posts.flatMap(p => imagesOf(p).map(src => ({ src, alt: p.caption })));
 }
 
 function updateStats() {
@@ -237,7 +258,7 @@ document.addEventListener('click', async (e) => {
   }
 
   // Post images → lightbox
-  const postImg = e.target.closest('#posts .post > img');
+  const postImg = e.target.closest('#posts .post > img, #posts .carousel img');
   if (postImg) {
     const imgs = [...document.querySelectorAll('#posts .post > img')];
     openLightbox(imgs.indexOf(postImg));
@@ -304,6 +325,43 @@ lightbox.addEventListener('touchend', (e) => {
   touchStart = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepLightbox(dx < 0 ? 1 : -1);
 });
+
+
+// In-post carousel swipe (Instagram-style)
+document.addEventListener('touchstart', (e) => {
+  const car = e.target.closest('.carousel');
+  if (!car || e.touches.length !== 1) return;
+  car._tx = e.touches[0].clientX;
+  car._ty = e.touches[0].clientY;
+  car._swiped = false;
+}, { passive: true });
+
+document.addEventListener('touchend', (e) => {
+  const car = e.target.closest('.carousel');
+  if (!car || car._tx == null) return;
+  const dx = e.changedTouches[0].clientX - car._tx;
+  const dy = e.changedTouches[0].clientY - car._ty;
+  car._tx = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    car._swiped = true;
+    const dir = dx < 0 ? 1 : -1;
+    const count = parseInt(car.dataset.count, 10);
+    let idx = parseInt(car.dataset.index, 10) + dir;
+    idx = Math.max(0, Math.min(count - 1, idx));
+    car.dataset.index = idx;
+    car.querySelector('.carousel-track').style.transform = `translateX(-${idx * 100}%)`;
+    car.querySelectorAll('.carousel-dots span').forEach((d, i) => d.classList.toggle('active', i === idx));
+  }
+});
+
+// Prevent click from opening lightbox if we just swiped
+document.addEventListener('click', (e) => {
+  const car = e.target.closest('.carousel');
+  if (car && car._swiped) {
+    e.stopPropagation();
+    car._swiped = false;
+  }
+}, true);
 
 searchInput.addEventListener('input', applySearch);
 
