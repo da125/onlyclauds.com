@@ -53,34 +53,67 @@ export async function onRequestPost({ request, env }) {
   try {
     if (!env.POSTS) return fail("the POSTS binding is missing in the Pages project settings.");
 
-    let form;
-    try {
-      form = await request.formData();
-    } catch {
-      return fail("the request body must be a Form.");
-    }
+    const contentType = request.headers.get("content-type") || "";
+    let caption, tagsRaw, location, files;
 
-    // A caption like "login 123456" approves an admin sign-in instead of posting.
-    const code = pairingCode(form.get("caption"));
-    if (code) {
-      return reply((await approvePairing(env, code))
-        ? "Approved ✓ Go back to the admin page."
-        : "That sign-in code wasn't found. Get a new one on the admin page.");
-    }
-    if (/^\s*log\s*-?\s*in[\s:#-]*\d[\d\s]*$/i.test(String(form.get("caption") || ""))) {
-      return reply("The sign-in code should have 6 digits. Nothing was posted.");
+    if (contentType.includes("application/json")) {
+      // Multi-photo path. Shortcuts can only put the first file into a Form
+      // File field, so a list of photos is sent as base64 inside JSON.
+      let body;
+      try { body = await request.json(); }
+      catch { return fail("the request body was not valid JSON."); }
+
+      caption = body.caption;
+      tagsRaw = body.tags;
+      location = body.location;
+      const list = Array.isArray(body.images) ? body.images : [];
+      if (!list.length) return fail("no photos in the JSON. Put the base64 list under 'images'.");
+      if (list.length > 10) return fail("a post can have at most 10 photos.");
+
+      files = [];
+      for (const b64 of list) {
+        if (typeof b64 !== "string" || !b64) continue;
+        const bin = atob(b64.replace(/^data:[^;]+;base64,/, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        if (bytes.byteLength > MAX_BYTES) return fail("one of the photos is larger than 20 MB.");
+        files.push(new File([bytes], "photo", { type: "application/octet-stream" }));
+      }
+      if (!files.length) return fail("the images list was empty after decoding.");
+    } else {
+      let form;
+      try {
+        form = await request.formData();
+      } catch {
+        return fail("the request body must be a Form or JSON.");
+      }
+
+      caption = form.get("caption");
+      tagsRaw = form.get("tags");
+      location = form.get("location");
+
+      // Any File field counts, so image, image2, image3… also work.
+      files = [];
+      for (const [, value] of form.entries()) {
+        if (typeof value !== "string" && value.size > 0) files.push(value);
+      }
+      if (!files.length) return fail("no photo received. Set the 'image' field to type File with value Shortcut Input, and start the Shortcut from the Share menu in Photos.");
+      if (files.length > 10) return fail("a post can have at most 10 photos.");
+      if (files.some(f => f.size > MAX_BYTES)) return fail("one of the photos is larger than 20 MB.");
     }
 
     if (!env.CONVERTER) return fail("the CONVERTER service binding is missing in the Pages project settings.");
 
-    const files = form.getAll("image").filter(v => typeof v !== "string" && v.size > 0);
-    if (!files.length) return fail("no photo received. Set the 'image' field to type File with value Shortcut Input, and start the Shortcut from the Share menu in Photos.");
-    if (files.length > 10) return fail("a post can have at most 10 photos.");
-    if (files.some(f => f.size > MAX_BYTES)) return fail("one of the photos is larger than 20 MB.");
-
-    const caption = clean(form.get("caption"), 1000);
-    const tagsRaw = clean(form.get("tags"), 300);
-    const location = clean(form.get("location"), 200);
+    // Sign-in codes work from either path.
+    const code = pairingCode(String(caption || ""));
+    if (code) {
+      return reply((await approvePairing(env, code))
+        ? "Approved. You can go back to the admin page."
+        : "That sign-in code wasn't found. Get a new one on the admin page.");
+    }
+    if (/^\s*log\s*-?\s*in[\s:#-]*\d[\d\s]*$/i.test(String(caption || ""))) {
+      return reply("The sign-in code should have 6 digits. Nothing was posted.");
+    }
 
     if (!caption) return fail(`the caption is empty. Fields received: ${[...form.keys()].join(", ")}.`);
     if ([caption, tagsRaw, location].some(v => /ask for input/i.test(v))) {
