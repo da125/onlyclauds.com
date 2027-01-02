@@ -66,16 +66,22 @@ export async function onRequestPost({ request, env }) {
       caption = body.caption;
       tagsRaw = body.tags;
       location = body.location;
-      // Shortcuts JSON "List" is awkward for a variable, so also accept a
-      // Text field whose value is Repeat Results (joined base64 strings).
+      // Shortcuts joins Repeat Results with newlines and also wraps each
+      // base64 string. A "|||" marker (added in the Shortcut) is the only
+      // reliable way to split them back into photos.
       let list = body.images;
       if (typeof list === "string") {
         const trimmed = list.trim();
         if (trimmed.startsWith("[")) {
           try { list = JSON.parse(trimmed); } catch { list = [trimmed]; }
+        } else if (trimmed.includes("|||")) {
+          list = trimmed.split("|||").map(s => s.replace(/\s+/g, "")).filter(Boolean);
         } else {
-          list = trimmed.split(/\s+/).filter(Boolean);
+          // Single photo, possibly line-wrapped.
+          list = [trimmed.replace(/\s+/g, "")];
         }
+      } else if (Array.isArray(list)) {
+        list = list.map(s => typeof s === "string" ? s.replace(/\s+/g, "") : s);
       }
       if (!Array.isArray(list)) list = [];
       if (!list.length) return fail("no photos in the JSON. Put the base64 list under 'images'.");
