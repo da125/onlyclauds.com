@@ -123,6 +123,8 @@ function renderPosts(posts) {
       mediaHtml = `<img src="${imgs[0] || ''}" alt="${post.caption}" loading="lazy" class="loading">`;
     } else {
       mediaHtml = `<div class="carousel" data-index="0" data-count="${imgs.length}">
+        <button class="carousel-prev" aria-label="Previous photo">‹</button>
+        <button class="carousel-next" aria-label="Next photo">›</button>
         <div class="carousel-track">
           ${imgs.map((src, i) => `<img src="${src}" alt="${post.caption}" loading="${i === 0 ? 'eager' : 'lazy'}" class="loading" data-i="${i}">`).join('')}
         </div>
@@ -257,11 +259,27 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Post images → lightbox
+  // Carousel arrows step the in-post carousel, not the lightbox.
+  const arrow = e.target.closest('.carousel-prev, .carousel-next');
+  if (arrow) {
+    e.stopPropagation();
+    const car = arrow.closest('.carousel');
+    const dir = arrow.classList.contains('carousel-next') ? 1 : -1;
+    const count = parseInt(car.dataset.count, 10);
+    let idx = parseInt(car.dataset.index, 10) + dir;
+    idx = Math.max(0, Math.min(count - 1, idx));
+    car.dataset.index = idx;
+    car.querySelector('.carousel-track').style.transform = `translateX(-${idx * 100}%)`;
+    car.querySelectorAll('.carousel-dots span').forEach((d, i) => d.classList.toggle('active', i === idx));
+    return;
+  }
+
+  // Post images → lightbox. Find the matching entry in the flat list.
   const postImg = e.target.closest('#posts .post > img, #posts .carousel img');
   if (postImg) {
-    const imgs = [...document.querySelectorAll('#posts .post > img')];
-    openLightbox(imgs.indexOf(postImg));
+    const src = postImg.getAttribute('src');
+    const idx = postImages.findIndex(img => img.src === src);
+    if (idx >= 0) openLightbox(idx);
   }
 });
 
